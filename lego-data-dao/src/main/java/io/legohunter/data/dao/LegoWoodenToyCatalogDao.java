@@ -1,5 +1,6 @@
 package io.legohunter.data.dao;
 
+import io.legohunter.data.dto.LegoWoodenToyCatalogEntryKey;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItem;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItemImage;
 import io.legohunter.data.mybatis.mapper.LegoWoodenToyCatalogMapper;
@@ -37,6 +38,23 @@ public class LegoWoodenToyCatalogDao {
 
     public int countItemsBySource(String entrySource) {
         return legoWoodenToyCatalogMapper.countItemsBySource(entrySource);
+    }
+
+    /**
+     * Id, key and stable id of every entry of one source, in key order. A load passes
+     * {@link LegoWoodenToyCatalogItem#SOURCE_LEGO_COM} to find the entries a capture no longer lists.
+     */
+    public List<LegoWoodenToyCatalogEntryKey> findEntryKeys(String entrySource) {
+        return legoWoodenToyCatalogMapper.findEntryKeysBySource(entrySource);
+    }
+
+    /**
+     * Moves one picture within its entry, but only if it has the given source: a load passes
+     * {@link LegoWoodenToyCatalogItemImage#SOURCE_LEGO_COM} and so can never move a custom picture.
+     * True when the picture was moved.
+     */
+    public boolean updateImageSortOrder(Long imageId, String imageSource, int sortOrder) {
+        return legoWoodenToyCatalogMapper.updateImageSortOrder(imageId, imageSource, sortOrder) == 1;
     }
 
     /** Stores a picture with its bytes and sets its generated id. The same bytes cannot be stored twice for one entry. */
