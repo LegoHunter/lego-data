@@ -5,6 +5,7 @@ import io.legohunter.data.config.MyBatisV2Configuration;
 import io.legohunter.data.dto.ExternalCatalogItem;
 import io.legohunter.data.dto.ExternalService;
 import io.legohunter.data.dto.ExternalServiceCapability;
+import io.legohunter.data.dto.LegoWoodenToyCatalogEntryKey;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItem;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItemImage;
 import org.junit.jupiter.api.Test;
@@ -193,6 +194,48 @@ class LegoWoodenToyCatalogDaoTest {
         assertThat(left).extracting(LegoWoodenToyCatalogItemImage::getFileName).containsExactly("community.jpg");
         assertThat(left.get(0).getImageSource()).isEqualTo(LegoWoodenToyCatalogItemImage.SOURCE_CUSTOM);
         assertThat(left.get(0).getSourceNote()).isEqualTo("Posted in a collectors' group");
+    }
+
+    @Test
+    void theKeysOfOneSourceAreListedWithoutTheOtherSource() {
+        ExternalCatalogItem ferry = entry("330-ferry-1957", "bltferry", "Ferry", 1957);
+        ExternalCatalogItem train = entry("410-train-1936", "blttrain", "Train", 1936);
+        ExternalCatalogItem custom = entry("owner-crane", null, "Crane", null);
+        legoWoodenToyCatalogDao.upsertItem(item(ferry, "330", "Færge", "Ferry", "1957").build());
+        legoWoodenToyCatalogDao.upsertItem(item(train, "410", "Tog", "Train", "1936").build());
+        legoWoodenToyCatalogDao.upsertItem(item(custom, "0", "Kran", "Crane", null)
+                .entrySource(LegoWoodenToyCatalogItem.SOURCE_CUSTOM).build());
+
+        assertThat(legoWoodenToyCatalogDao.findEntryKeys(LegoWoodenToyCatalogItem.SOURCE_LEGO_COM))
+                .extracting(LegoWoodenToyCatalogEntryKey::getExternalItemKey, LegoWoodenToyCatalogEntryKey::getExternalUniqueKey)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("330-ferry-1957", "bltferry"),
+                        org.assertj.core.groups.Tuple.tuple("410-train-1936", "blttrain"));
+        assertThat(legoWoodenToyCatalogDao.findEntryKeys(LegoWoodenToyCatalogItem.SOURCE_CUSTOM))
+                .extracting(LegoWoodenToyCatalogEntryKey::getExternalCatalogItemId)
+                .containsExactly(custom.getExternalCatalogItemId());
+    }
+
+    @Test
+    void aLoadCanMoveALegoPictureButNotACustomOne() {
+        ExternalCatalogItem entry = entry("310-animals-1949", "blt310", "Animals", 1949);
+        legoWoodenToyCatalogDao.upsertItem(item(entry, "310", "Dyr", "Animals", "1949").build());
+        LegoWoodenToyCatalogItemImage fromLego = legoWoodenToyCatalogDao.insertImage(
+                image(entry, 0, "giraffe.png", "giraffe".getBytes(StandardCharsets.UTF_8), sha('1')).build());
+        LegoWoodenToyCatalogItemImage custom = legoWoodenToyCatalogDao.insertImage(
+                image(entry, 1, "community.jpg", "owner".getBytes(StandardCharsets.UTF_8), sha('2'))
+                        .imageSource(LegoWoodenToyCatalogItemImage.SOURCE_CUSTOM).build());
+
+        assertThat(legoWoodenToyCatalogDao.updateImageSortOrder(fromLego.getLegoWoodenToyCatalogItemImageId(),
+                LegoWoodenToyCatalogItemImage.SOURCE_LEGO_COM, 2)).isTrue();
+        assertThat(legoWoodenToyCatalogDao.updateImageSortOrder(custom.getLegoWoodenToyCatalogItemImageId(),
+                LegoWoodenToyCatalogItemImage.SOURCE_LEGO_COM, 5)).isFalse();
+
+        assertThat(legoWoodenToyCatalogDao.findImages(entry.getExternalCatalogItemId()))
+                .extracting(LegoWoodenToyCatalogItemImage::getFileName, LegoWoodenToyCatalogItemImage::getSortOrder)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("community.jpg", 1),
+                        org.assertj.core.groups.Tuple.tuple("giraffe.png", 2));
     }
 
     private ExternalCatalogItem entry(String slug, String uid, String englishTitle, Integer year) {

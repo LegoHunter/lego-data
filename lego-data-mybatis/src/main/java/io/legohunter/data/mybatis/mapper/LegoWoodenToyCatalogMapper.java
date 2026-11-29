@@ -1,5 +1,6 @@
 package io.legohunter.data.mybatis.mapper;
 
+import io.legohunter.data.dto.LegoWoodenToyCatalogEntryKey;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItem;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItemImage;
 import org.apache.ibatis.annotations.Delete;
@@ -10,6 +11,7 @@ import org.apache.ibatis.annotations.Result;
 import org.apache.ibatis.annotations.ResultMap;
 import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 import java.util.Optional;
@@ -143,6 +145,23 @@ public interface LegoWoodenToyCatalogMapper {
     @Select("SELECT COUNT(*) FROM lego_wooden_toy_catalog_item WHERE entry_source = #{entrySource}")
     int countItemsBySource(@Param("entrySource") String entrySource);
 
+    /** Id, key and stable id of every entry of one source, in key order. */
+    @Select("""
+            SELECT eci.external_catalog_item_id,
+                   eci.external_item_key,
+                   eci.external_unique_key
+            FROM lego_wooden_toy_catalog_item w
+                     JOIN external_catalog_item eci ON eci.external_catalog_item_id = w.external_catalog_item_id
+            WHERE w.entry_source = #{entrySource}
+            ORDER BY eci.external_item_key
+            """)
+    @Results(id = "legoWoodenToyCatalogEntryKeyResultMap", value = {
+            @Result(property = "externalCatalogItemId", column = "external_catalog_item_id", id = true),
+            @Result(property = "externalItemKey", column = "external_item_key"),
+            @Result(property = "externalUniqueKey", column = "external_unique_key")
+    })
+    List<LegoWoodenToyCatalogEntryKey> findEntryKeysBySource(@Param("entrySource") String entrySource);
+
     @Insert("""
             INSERT INTO lego_wooden_toy_catalog_item_image (external_catalog_item_id,
                                                             sort_order,
@@ -225,6 +244,12 @@ public interface LegoWoodenToyCatalogMapper {
             @Result(property = "createdAt", column = "created_at")
     })
     Optional<LegoWoodenToyCatalogItemImage> findImageWithBytes(@Param("imageId") Long imageId);
+
+    /** Moves one picture within its entry, but only if it has the given source. Returns 1 when it was moved. */
+    @Update("UPDATE lego_wooden_toy_catalog_item_image SET sort_order = #{sortOrder} "
+            + "WHERE lego_wooden_toy_catalog_item_image_id = #{imageId} AND image_source = #{imageSource}")
+    int updateImageSortOrder(@Param("imageId") Long imageId, @Param("imageSource") String imageSource,
+                             @Param("sortOrder") int sortOrder);
 
     /** Removes one picture, but only if it has the given source. Returns 1 when it was removed. */
     @Delete("DELETE FROM lego_wooden_toy_catalog_item_image "
