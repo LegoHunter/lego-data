@@ -6,6 +6,8 @@ import io.legohunter.data.dto.Condition;
 import io.legohunter.data.dto.EbayListingItemSpecific;
 import io.legohunter.data.dto.EbayMarketplaceListing;
 import io.legohunter.data.dto.ExternalCatalogItem;
+import io.legohunter.data.dto.ExternalServiceType;
+import io.legohunter.data.dto.ExternalService;
 import io.legohunter.data.dto.MarketSnapshot;
 import io.legohunter.data.dto.CrawlTarget;
 import io.legohunter.data.dto.ExternalCategory;
@@ -346,6 +348,90 @@ class MarketplaceListingMapperTest extends MapperTestSupport {
         PricingDataQualitySummary emptySummary = marketplaceListingMapper.summarizePricingDataQualityByListingExternalServiceIdAndListingStatusCodes(2, Set.of("DRAFT"));
         assertThat(emptySummary.getListingsChecked()).isZero();
         assertThat(emptySummary.getListingsWithGaps()).isZero();
+    }
+
+    @Test
+    void bricklinkPricingLeavesOutAListingWhoseCatalogItemBelongsToAnotherCatalog() {
+        ListingFixture bricklink = listingFixture("guard-bricklink");
+        MarketplaceListing bricklinkListing = marketplaceListing(bricklink.inventory().getItemInventoryId(), bricklink.item().getExternalCatalogItemId(), 2, "BL-GUARD-BRICKLINK");
+        bricklinkListing.setFixedPrice(false);
+        marketplaceListingMapper.insert(bricklinkListing);
+        insertMarketSnapshot(bricklink.item(), "U", CRAWL_AT);
+
+        // A BrickLink listing pointing at a LEGO wooden toys catalog entry, priceable in every other
+        // respect, with a snapshot under the same type and number to show the match is refused too.
+        ExternalCatalogItem wooden = insertLegoWoodenToyCatalogItem("1735-locomotive-1958");
+        ItemInventory woodenInventory = insertItemInventory("uuid-guard-wooden");
+        MarketplaceListing woodenListing = marketplaceListing(woodenInventory.getItemInventoryId(), wooden.getExternalCatalogItemId(), 2, "BL-GUARD-WOODEN");
+        woodenListing.setFixedPrice(false);
+        marketplaceListingMapper.insert(woodenListing);
+        insertMarketSnapshot(wooden, "U", CRAWL_AT);
+
+        ItemInventory fixedInventory = insertItemInventory("uuid-guard-wooden-fixed");
+        MarketplaceListing fixedWoodenListing = marketplaceListing(fixedInventory.getItemInventoryId(), wooden.getExternalCatalogItemId(), 2, "BL-GUARD-WOODEN-FIXED");
+        fixedWoodenListing.setFixedPrice(true);
+        marketplaceListingMapper.insert(fixedWoodenListing);
+
+        assertThat(marketplaceListingMapper.findByListingExternalServiceIdAndListingStatusCode(2, "ACTIVE", 10))
+                .extracting(MarketplaceListing::getExternalListingId)
+                .containsExactlyInAnyOrder("BL-GUARD-BRICKLINK", "BL-GUARD-WOODEN", "BL-GUARD-WOODEN-FIXED");
+        assertThat(marketplaceListingMapper.findPricingDecisionCandidatesByListingExternalServiceIdAndListingStatusCode(2, "ACTIVE", 10))
+                .extracting(MarketplaceListing::getExternalListingId)
+                .containsExactly("BL-GUARD-BRICKLINK");
+        assertThat(marketplaceListingMapper.findPricingDecisionCandidatesByListingExternalServiceIdAndListingStatusCodes(2, Set.of("ACTIVE", "DRAFT"), 10))
+                .extracting(MarketplaceListing::getExternalListingId)
+                .containsExactly("BL-GUARD-BRICKLINK");
+        assertThat(marketplaceListingMapper.findPricingDecisionCandidatesWithCurrentSnapshotByListingExternalServiceIdAndListingStatusCode(2, "ACTIVE", 10))
+                .extracting(MarketplaceListing::getExternalListingId)
+                .containsExactly("BL-GUARD-BRICKLINK");
+        assertThat(marketplaceListingMapper.findPricingDecisionCandidatesWithCurrentSnapshotByListingExternalServiceIdAndListingStatusCodes(2, Set.of("ACTIVE", "DRAFT"), 10))
+                .extracting(MarketplaceListing::getExternalListingId)
+                .containsExactly("BL-GUARD-BRICKLINK");
+
+        assertThat(marketplaceListingMapper.findWantedCatalogItemsByListingExternalServiceIdAndListingStatusCodes(2, Set.of("ACTIVE", "DRAFT")))
+                .extracting(WantedCatalogItem::getItemNumber)
+                .containsExactly("guard-bricklink");
+
+        Set<PricingDataQualityGap> gaps = marketplaceListingMapper.findPricingDataQualityGapsByListingExternalServiceIdAndListingStatusCodes(2, Set.of("ACTIVE"), 10);
+        assertThat(gaps).extracting(PricingDataQualityGap::getExternalListingId)
+                .containsExactlyInAnyOrder("BL-GUARD-WOODEN", "BL-GUARD-WOODEN-FIXED");
+        assertThat(gap(gaps, "BL-GUARD-WOODEN")).satisfies(gap -> {
+            assertThat(gap.isMissingCatalogItem()).isTrue();
+            assertThat(gap.getExternalCatalogItemId()).isNull();
+            assertThat(gap.getExternalItemKey()).isNull();
+            assertThat(gap.isMissingItemNumber()).isFalse();
+            assertThat(gap.isMissingItemType()).isFalse();
+            assertThat(gap.isMissingInternalItemId()).isFalse();
+            assertThat(gap.getLatestCrawlStatusCode()).isNull();
+        });
+        PricingDataQualitySummary summary = marketplaceListingMapper.summarizePricingDataQualityByListingExternalServiceIdAndListingStatusCodes(2, Set.of("ACTIVE"));
+        assertThat(summary.getListingsChecked()).isEqualTo(3);
+        assertThat(summary.getListingsWithGaps()).isEqualTo(2);
+        assertThat(summary.getMissingCatalogItem()).isEqualTo(2);
+    }
+
+    /** An entry of LEGO's wooden toys catalog: service LEGO, item type W, keyed by its lego.com slug. */
+    private ExternalCatalogItem insertLegoWoodenToyCatalogItem(String slug) {
+        externalServiceTypeMapper.findByExternalServiceTypeId(1)
+                .orElseGet(() -> {
+                    ExternalServiceType serviceType = ExternalServiceType.builder()
+                            .externalServiceTypeId(1)
+                            .externalServiceTypeName("LEGO")
+                            .externalServiceTypeDescription("LEGO")
+                            .build();
+                    externalServiceTypeMapper.insert(serviceType);
+                    return serviceType;
+                });
+        externalServiceMapper.findByExternalServiceId(1)
+                .orElseGet(() -> {
+                    ExternalService service = externalService(1, "LEGO", "LEGO", 1);
+                    externalServiceMapper.insert(service);
+                    return service;
+                });
+        ExternalCatalogItem item = externalCatalogItem(slug, "uid-" + slug, "Locomotive", 1);
+        item.setItemTypeCode("W");
+        externalCatalogItemMapper.insert(item);
+        return item;
     }
 
     private MarketplaceListing insertedListingWithCondition(String itemKey, String externalListingId, String newOrUsed, String completeness) {

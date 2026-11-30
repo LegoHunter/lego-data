@@ -136,6 +136,19 @@
   </sql>
 
   <!--
+    The listing's catalog item is a BrickLink catalog item. Everything below prices against BrickLink
+    and is keyed by the BrickLink item type and number, so a listing whose catalog item belongs to
+    another catalog (a LEGO wooden toys entry, for one) is left out: its key means something else.
+  -->
+  <sql id="catalogItemIsBricklink">
+    eci.external_service_id IN (
+      SELECT bl.external_service_id
+      FROM external_service bl
+      WHERE bl.service_code = 'BRICKLINK'
+    )
+  </sql>
+
+  <!--
     Inventory the Pricing Plane can price: a recognised condition (N/NEW/U/USED, the same values
     the crawl accepts) and a completeness. Shared by crawl scheduling and the decision candidate
     queries so a listing is crawled only when a decision could use the result.
@@ -186,6 +199,7 @@
       FROM ${marketplacePricingSchema}.canonical_item ci
       WHERE ci.item_type_code = eci.item_type_code
         AND ci.item_number = eci.external_item_key
+        AND <include refid="catalogItemIsBricklink"/>
     )
   </sql>
 
@@ -265,6 +279,7 @@
     WHERE ml.listing_external_service_id = #{listingExternalServiceId}
       AND ml.listing_status_code = #{listingStatusCode}
       AND ml.external_catalog_item_id IS NOT NULL
+      AND <include refid="catalogItemIsBricklink"/>
       AND (
         (
           <include refid="fixedPriceNotAlreadyDecided"/>
@@ -300,6 +315,7 @@
         #{listingStatusCode}
       </foreach>
       AND ml.external_catalog_item_id IS NOT NULL
+      AND <include refid="catalogItemIsBricklink"/>
       AND (
         (
           <include refid="fixedPriceNotAlreadyDecided"/>
@@ -332,6 +348,7 @@
     WHERE ml.listing_external_service_id = #{listingExternalServiceId}
       AND ml.listing_status_code = #{listingStatusCode}
       AND ml.external_catalog_item_id IS NOT NULL
+      AND <include refid="catalogItemIsBricklink"/>
       AND (
         (
           <include refid="fixedPriceNotAlreadyDecided"/>
@@ -360,6 +377,7 @@
         #{listingStatusCode}
       </foreach>
       AND ml.external_catalog_item_id IS NOT NULL
+      AND <include refid="catalogItemIsBricklink"/>
       AND (
         (
           <include refid="fixedPriceNotAlreadyDecided"/>
@@ -382,6 +400,8 @@
     Box and instructions grades are checked for used items only: new items are priced without
     them; a NULL grade id is a gap. MS (missing) and NA
     (not applicable) are recorded grades, not gaps.
+    A catalog item of another catalog than BrickLink counts as no catalog item: the listing is
+    reported with missing_catalog_item, and its catalog columns are empty.
   -->
   <!--
     What this environment is pricing, for its want list in marketplace_pricing (HOMELAB-32): the same
@@ -411,6 +431,7 @@
         #{listingStatusCode}
       </foreach>
       AND <include refid="priceableInventoryConditionPresent"/>
+      AND <include refid="catalogItemIsBricklink"/>
       AND TRIM(COALESCE(eci.external_item_key, '')) &lt;&gt; ''
       AND TRIM(COALESCE(eci.item_type_code, '')) &lt;&gt; ''
     GROUP BY eci.item_type_code,
@@ -485,6 +506,7 @@
       ON ii.item_inventory_id = ml.item_inventory_id
     LEFT JOIN external_catalog_item eci
       ON eci.external_catalog_item_id = ml.external_catalog_item_id
+      AND <include refid="catalogItemIsBricklink"/>
     LEFT JOIN `condition` bc
       ON bc.condition_id = ii.box_condition_id
     LEFT JOIN `condition` ic
