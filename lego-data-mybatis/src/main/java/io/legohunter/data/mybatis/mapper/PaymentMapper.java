@@ -21,6 +21,7 @@ public interface PaymentMapper {
                 seller_currency_code,
                 exchange_rate,
                 amount,
+                seller_amount,
                 payment_platform_id,
                 payment_platform_transaction_id
             )
@@ -31,6 +32,7 @@ public interface PaymentMapper {
                 #{sellerCurrencyCode},
                 #{exchangeRate},
                 #{amount},
+                #{sellerAmount},
                 #{paymentPlatformId},
                 #{paymentPlatformTransactionId}
             )
@@ -47,6 +49,7 @@ public interface PaymentMapper {
                 seller_currency_code,
                 exchange_rate,
                 amount,
+                seller_amount,
                 payment_platform_id,
                 payment_platform_transaction_id
             )
@@ -58,6 +61,7 @@ public interface PaymentMapper {
                 #{sellerCurrencyCode},
                 #{exchangeRate},
                 #{amount},
+                #{sellerAmount},
                 #{paymentPlatformId},
                 #{paymentPlatformTransactionId}
             )
@@ -72,6 +76,7 @@ public interface PaymentMapper {
                 seller_currency_code = #{sellerCurrencyCode},
                 exchange_rate = #{exchangeRate},
                 amount = #{amount},
+                seller_amount = #{sellerAmount},
                 payment_platform_id = #{paymentPlatformId},
                 payment_platform_transaction_id = #{paymentPlatformTransactionId}
             WHERE payment_id = #{paymentId}
@@ -87,6 +92,7 @@ public interface PaymentMapper {
                 seller_currency_code,
                 exchange_rate,
                 amount,
+                seller_amount,
                 payment_platform_id,
                 payment_platform_transaction_id
             )
@@ -98,6 +104,7 @@ public interface PaymentMapper {
                 #{sellerCurrencyCode},
                 #{exchangeRate},
                 #{amount},
+                #{sellerAmount},
                 #{paymentPlatformId},
                 #{paymentPlatformTransactionId}
             )
@@ -108,6 +115,7 @@ public interface PaymentMapper {
                 seller_currency_code = VALUES(seller_currency_code),
                 exchange_rate = VALUES(exchange_rate),
                 amount = VALUES(amount),
+                seller_amount = VALUES(seller_amount),
                 payment_platform_id = VALUES(payment_platform_id),
                 payment_platform_transaction_id = VALUES(payment_platform_transaction_id)
             """)
@@ -134,6 +142,7 @@ public interface PaymentMapper {
                    seller_currency_code,
                    exchange_rate,
                    amount,
+                   seller_amount,
                    payment_platform_id,
                    payment_platform_transaction_id
             FROM payment
@@ -149,6 +158,7 @@ public interface PaymentMapper {
                    seller_currency_code,
                    exchange_rate,
                    amount,
+                   seller_amount,
                    payment_platform_id,
                    payment_platform_transaction_id
             FROM payment
@@ -165,6 +175,7 @@ public interface PaymentMapper {
                    seller_currency_code,
                    exchange_rate,
                    amount,
+                   seller_amount,
                    payment_platform_id,
                    payment_platform_transaction_id
             FROM payment

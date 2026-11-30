@@ -642,6 +642,7 @@ CREATE TABLE payment (
     seller_currency_code VARCHAR(8) NOT NULL,
     exchange_rate DECIMAL(12,5) NOT NULL,
     amount DECIMAL(12,5) NOT NULL,
+    seller_amount DECIMAL(12,5),
     payment_platform_id INT NOT NULL,
     payment_platform_transaction_id VARCHAR(255) NOT NULL
 );

@@ -8,6 +8,7 @@
     <result column="seller_currency_code"            property="sellerCurrencyCode"/>
     <result column="exchange_rate"                   property="exchangeRate"/>
     <result column="amount"                          property="amount"/>
+    <result column="seller_amount"                   property="sellerAmount"/>
     <result column="payment_platform_id"             property="paymentPlatformId"/>
     <result column="payment_platform_transaction_id" property="paymentPlatformTransactionId"/>
   </resultMap>
