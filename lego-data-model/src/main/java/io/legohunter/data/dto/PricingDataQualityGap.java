@@ -9,6 +9,9 @@ import lombok.NoArgsConstructor;
  * One marketplace listing whose inventory or catalog data is missing something the Pricing Plane
  * needs. The raw values are included so the gap can be fixed without another lookup; the
  * {@code missing*} flags say which gaps apply.
+ *
+ * <p>A catalog item of another catalog than BrickLink counts as no catalog item:
+ * {@code missingCatalogItem} is set and the catalog fields are empty.
  */
 @Data
 @Builder
