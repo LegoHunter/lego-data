@@ -222,7 +222,11 @@ CREATE TABLE item_inventory_external_catalog_item (
     external_catalog_item_id INT NOT NULL,
     is_primary BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (item_inventory_id, external_catalog_item_id)
+    -- The item id on the primary link, NULL on every other link. Its unique constraint allows one
+    -- primary link per item and any number of others. MySQL: a VIRTUAL generated column.
+    primary_item_inventory_id INT GENERATED ALWAYS AS (CASE WHEN is_primary THEN item_inventory_id END),
+    PRIMARY KEY (item_inventory_id, external_catalog_item_id),
+    CONSTRAINT uq_iieci_one_primary_per_item UNIQUE (primary_item_inventory_id)
 );
 
 CREATE TABLE item_inventory_seed_source (

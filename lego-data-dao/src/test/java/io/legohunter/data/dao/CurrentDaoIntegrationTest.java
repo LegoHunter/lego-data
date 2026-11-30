@@ -32,6 +32,7 @@ import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @ExtendWith(SpringExtension.class)
 @Import({MyBatisV2Configuration.class, LegoDataDaoConfiguration.class})
@@ -231,11 +232,18 @@ class CurrentDaoIntegrationTest {
                 .primary(true)
                 .build();
         inventoryCatalogItem = itemInventoryExternalCatalogItemDao.insert(inventoryCatalogItem);
-        inventoryCatalogItem.setPrimary(false);
-        assertThat(itemInventoryExternalCatalogItemDao.update(inventoryCatalogItem).getPrimary()).isFalse();
-        assertThat(itemInventoryDao.findByItemInventoryId(inventory.getItemInventoryId()))
-                .hasValueSatisfying(found -> assertThat(itemInventoryDao.getPrimaryExternalCatalogItem(found)).isEmpty());
-        inventoryCatalogItem.setPrimary(true);
+        // The item's only primary link cannot be made secondary: the item would have none.
+        ItemInventoryExternalCatalogItem demoted = ItemInventoryExternalCatalogItem.builder()
+                .itemInventoryId(inventory.getItemInventoryId())
+                .externalCatalogItemId(catalogItem.getExternalCatalogItemId())
+                .primary(false)
+                .build();
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.update(demoted))
+                .isInstanceOf(CatalogLinkRuleException.class)
+                .hasMessageContaining("no primary link");
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.upsert(demoted))
+                .isInstanceOf(CatalogLinkRuleException.class);
+        assertThat(itemInventoryExternalCatalogItemDao.update(inventoryCatalogItem).getPrimary()).isTrue();
         assertThat(itemInventoryExternalCatalogItemDao.upsert(inventoryCatalogItem).getPrimary()).isTrue();
         Integer externalCatalogItemId = catalogItem.getExternalCatalogItemId();
         assertThat(itemInventoryDao.findByItemInventoryId(inventory.getItemInventoryId()))
@@ -246,6 +254,63 @@ class CurrentDaoIntegrationTest {
         assertThat(itemInventoryExternalCatalogItemDao.findByItemInventoryId(inventory.getItemInventoryId())).hasSize(1);
         assertThat(itemInventoryExternalCatalogItemDao.findByExternalCatalogItemId(catalogItem.getExternalCatalogItemId())).hasSize(1);
         assertThat(itemInventoryExternalCatalogItemDao.findAll()).hasSize(1);
+
+        // One primary link per item. A second catalog item can only be linked as secondary.
+        Integer itemId = inventory.getItemInventoryId();
+        Integer firstId = catalogItem.getExternalCatalogItemId();
+        Integer secondId = externalCatalogItemDao.insert(externalCatalogItem("dao-item-2", "dao-unique-2")).getExternalCatalogItemId();
+        ItemInventoryExternalCatalogItem secondPrimary = ItemInventoryExternalCatalogItem.builder()
+                .itemInventoryId(itemId).externalCatalogItemId(secondId).primary(true).build();
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.insert(secondPrimary))
+                .isInstanceOf(CatalogLinkRuleException.class)
+                .hasMessageContaining("already has a primary link");
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.upsert(secondPrimary))
+                .isInstanceOf(CatalogLinkRuleException.class);
+        assertThat(itemInventoryExternalCatalogItemDao.findByItemInventoryId(itemId)).hasSize(1);
+
+        assertThat(itemInventoryExternalCatalogItemDao.link(itemId, secondId).getPrimary()).isFalse();
+        assertThat(itemInventoryExternalCatalogItemDao.link(itemId, secondId).getPrimary()).isFalse();
+        assertThat(itemInventoryExternalCatalogItemDao.link(itemId, firstId).getPrimary()).isTrue();
+        assertThat(itemInventoryExternalCatalogItemDao.findByItemInventoryId(itemId)).hasSize(2);
+        assertThat(itemInventoryExternalCatalogItemDao.findPrimaryByItemInventoryId(itemId))
+                .map(ItemInventoryExternalCatalogItem::getExternalCatalogItemId).contains(firstId);
+        // A secondary link cannot be turned primary by a plain update while another link is primary.
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.update(secondPrimary))
+                .isInstanceOf(CatalogLinkRuleException.class);
+
+        // Changing the primary link moves the role: the old primary becomes secondary.
+        assertThat(itemInventoryExternalCatalogItemDao.makePrimary(itemId, secondId).getPrimary()).isTrue();
+        assertThat(itemInventoryExternalCatalogItemDao.makePrimary(itemId, secondId).getPrimary()).isTrue();
+        assertThat(itemInventoryExternalCatalogItemDao.findPrimaryByItemInventoryId(itemId))
+                .map(ItemInventoryExternalCatalogItem::getExternalCatalogItemId).contains(secondId);
+        assertThat(itemInventoryExternalCatalogItemDao.findByItemInventoryIdAndExternalCatalogItemId(itemId, firstId))
+                .hasValueSatisfying(link -> assertThat(link.getPrimary()).isFalse());
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.makePrimary(itemId, -1))
+                .isInstanceOf(CatalogLinkRuleException.class)
+                .hasMessageContaining("has no link");
+
+        // The primary link cannot be removed while the item has other links; a secondary one can.
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.delete(itemId, secondId))
+                .isInstanceOf(CatalogLinkRuleException.class)
+                .hasMessageContaining("make another link primary first");
+        itemInventoryExternalCatalogItemDao.makePrimary(itemId, firstId);
+        itemInventoryExternalCatalogItemDao.delete(itemId, secondId);
+        assertThat(itemInventoryExternalCatalogItemDao.findByItemInventoryId(itemId))
+                .singleElement()
+                .satisfies(link -> {
+                    assertThat(link.getExternalCatalogItemId()).isEqualTo(firstId);
+                    assertThat(link.getPrimary()).isTrue();
+                });
+
+        // A secondary link cannot be an item's first link.
+        ItemInventory unlinked = itemInventoryDao.insert(itemInventory("dao-inventory-unlinked"));
+        ItemInventoryExternalCatalogItem firstAsSecondary = ItemInventoryExternalCatalogItem.builder()
+                .itemInventoryId(unlinked.getItemInventoryId()).externalCatalogItemId(firstId).primary(false).build();
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.insert(firstAsSecondary))
+                .isInstanceOf(CatalogLinkRuleException.class);
+        assertThat(itemInventoryExternalCatalogItemDao.findPrimaryByItemInventoryId(unlinked.getItemInventoryId())).isEmpty();
+        assertThat(itemInventoryExternalCatalogItemDao.link(unlinked.getItemInventoryId(), firstId).getPrimary()).isTrue();
+        itemInventoryExternalCatalogItemDao.delete(unlinked.getItemInventoryId(), firstId);
 
         itemInventoryExternalCatalogItemDao.delete(inventory.getItemInventoryId(), catalogItem.getExternalCatalogItemId());
         externalCatalogItemCategoryDao.delete(catalogItem.getExternalCatalogItemId(), category.getExternalCategoryId());

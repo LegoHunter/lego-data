@@ -5,6 +5,8 @@ import io.legohunter.data.config.MyBatisV2Configuration;
 import io.legohunter.data.dto.ExternalCatalogItem;
 import io.legohunter.data.dto.ExternalService;
 import io.legohunter.data.dto.ExternalServiceCapability;
+import io.legohunter.data.dto.ItemInventory;
+import io.legohunter.data.dto.ItemInventorySearchCriteria;
 import io.legohunter.data.dto.LegoWoodenToyCatalogEntryKey;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItem;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItemImage;
@@ -39,6 +41,8 @@ class LegoWoodenToyCatalogDaoTest {
     @Autowired ExternalCatalogItemDao externalCatalogItemDao;
     @Autowired ExternalServiceCapabilityDao externalServiceCapabilityDao;
     @Autowired LegoWoodenToyCatalogDao legoWoodenToyCatalogDao;
+    @Autowired ItemInventoryDao itemInventoryDao;
+    @Autowired ItemInventoryExternalCatalogItemDao itemInventoryExternalCatalogItemDao;
 
     @Test
     void theLegoServiceIsACatalog() {
@@ -236,6 +240,85 @@ class LegoWoodenToyCatalogDaoTest {
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple("community.jpg", 1),
                         org.assertj.core.groups.Tuple.tuple("giraffe.png", 2));
+    }
+
+    /**
+     * The same number in two catalogs: BrickLink's gear item 330 and the wooden toys entry whose Product
+     * Number is 330. The inventory search finds both by the number, and one of them with the catalog.
+     */
+    @Test
+    void inventorySearchTellsTheSameNumberInTwoCatalogsApart() {
+        ExternalCatalogItem ferry = entry("330-ferry-1957", "blt330", "Ferry", 1957);
+        legoWoodenToyCatalogDao.upsertItem(item(ferry, "330", "Færge", "Ferry", "1957").build());
+        ExternalCatalogItem bricklinkFerry = externalCatalogItemDao.insert(ExternalCatalogItem.builder()
+                .externalServiceId(ExternalService.Service.BRICKLINK.getExternalServiceId())
+                .externalItemKey("330")
+                .externalUniqueKey("bl-330")
+                .itemName("Wooden Ferry")
+                .itemTypeCode("G")
+                .build());
+        ExternalCatalogItem set = externalCatalogItemDao.insert(ExternalCatalogItem.builder()
+                .externalServiceId(ExternalService.Service.BRICKLINK.getExternalServiceId())
+                .externalItemKey("7750-1")
+                .externalUniqueKey("bl-7750-1")
+                .itemName("Steam Engine with Tender")
+                .itemTypeCode("S")
+                .build());
+
+        // A wooden ferry: the wooden entry is primary, BrickLink's item for the same toy is secondary.
+        ItemInventory woodenFerry = itemInventoryDao.insert(ownedItem("uuid-wooden-ferry"));
+        itemInventoryExternalCatalogItemDao.link(woodenFerry.getItemInventoryId(), ferry.getExternalCatalogItemId());
+        itemInventoryExternalCatalogItemDao.link(woodenFerry.getItemInventoryId(), bricklinkFerry.getExternalCatalogItemId());
+        // A second ferry known only by its wooden entry, and a brick-built set.
+        ItemInventory secondFerry = itemInventoryDao.insert(ownedItem("uuid-wooden-ferry-2"));
+        itemInventoryExternalCatalogItemDao.link(secondFerry.getItemInventoryId(), ferry.getExternalCatalogItemId());
+        ItemInventory train = itemInventoryDao.insert(ownedItem("uuid-train-set"));
+        itemInventoryExternalCatalogItemDao.link(train.getItemInventoryId(), set.getExternalCatalogItemId());
+
+        assertThat(search("330", null)).containsExactlyInAnyOrder("uuid-wooden-ferry", "uuid-wooden-ferry-2");
+        assertThat(search("330", "LEGO")).containsExactlyInAnyOrder("uuid-wooden-ferry", "uuid-wooden-ferry-2");
+        assertThat(search("330", "BRICKLINK")).containsExactly("uuid-wooden-ferry");
+        assertThat(search("330-ferry-1957", null)).containsExactlyInAnyOrder("uuid-wooden-ferry", "uuid-wooden-ferry-2");
+        assertThat(search("7750-1", "LEGO")).isEmpty();
+        assertThat(search(null, "LEGO")).containsExactlyInAnyOrder("uuid-wooden-ferry", "uuid-wooden-ferry-2");
+        assertThat(search(null, "BRICKLINK")).containsExactlyInAnyOrder("uuid-wooden-ferry", "uuid-train-set");
+        assertThat(search(null, null)).hasSize(3);
+
+        // The item comes back with both of its links, whichever one matched.
+        assertThat(itemInventoryDao.search(ItemInventorySearchCriteria.builder().itemNumber("330").catalogServiceCode("BRICKLINK").build()))
+                .singleElement()
+                .satisfies(item -> {
+                    assertThat(item.getExternalCatalogItems()).hasSize(2);
+                    assertThat(itemInventoryDao.getPrimaryExternalCatalogItem(item))
+                            .map(ExternalCatalogItem::getExternalItemKey).contains("330-ferry-1957");
+                });
+    }
+
+    private java.util.List<String> search(String itemNumber, String catalogServiceCode) {
+        ItemInventorySearchCriteria criteria = ItemInventorySearchCriteria.builder()
+                .itemNumber(itemNumber)
+                .catalogServiceCode(catalogServiceCode)
+                .build();
+        java.util.List<String> uuids = itemInventoryDao.search(criteria).stream().map(ItemInventory::getUuid).toList();
+        assertThat(itemInventoryDao.countSearch(criteria)).isEqualTo(uuids.size());
+        return uuids;
+    }
+
+    private static ItemInventory ownedItem(String uuid) {
+        ItemInventory item = new ItemInventory();
+        item.setUuid(uuid);
+        item.setBoxNumber(1);
+        item.setDescription("Inventory " + uuid);
+        item.setActive(true);
+        item.setForSale(false);
+        item.setNewOrUsed("USED");
+        item.setCompleteness("COMPLETE");
+        item.setItemConditionId(1);
+        item.setBoxConditionId(1);
+        item.setInstructionsConditionId(1);
+        item.setSealed(false);
+        item.setBuiltOnce(true);
+        return item;
     }
 
     private ExternalCatalogItem entry(String slug, String uid, String englishTitle, Integer year) {

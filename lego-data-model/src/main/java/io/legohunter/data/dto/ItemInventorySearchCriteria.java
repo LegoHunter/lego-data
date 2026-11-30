@@ -12,7 +12,17 @@ import java.time.LocalDate;
 @Data
 @Builder
 public class ItemInventorySearchCriteria {
+    /**
+     * A catalog item's key (a BrickLink item number such as {@code 7750-1}), or the Product Number of a
+     * LEGO wooden toys catalog entry. Selects items that have a link to such a catalog item.
+     */
     private String itemNumber;
+    /**
+     * The catalog the item number belongs to, as an external service code ({@code BRICKLINK},
+     * {@code LEGO}). Optional: without it the item number is matched in every catalog. On its own it
+     * selects items that have a link in that catalog.
+     */
+    private String catalogServiceCode;
     private String description;
     private Integer boxNumber;
     private String inventoryStateCode;

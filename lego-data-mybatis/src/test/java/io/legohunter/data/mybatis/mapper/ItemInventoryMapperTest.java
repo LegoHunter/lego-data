@@ -157,6 +157,49 @@ class ItemInventoryMapperTest extends MapperTestSupport {
         assertThat(itemInventoryMapper.countSearch(criteria)).isOne();
     }
 
+    @Test
+    void searchPagesByItemWhenItemsHaveSeveralCatalogLinks() {
+        seedDefaultCondition();
+        for (int i = 1; i <= 3; i++) {
+            ItemInventory item = itemInventory("uuid-paging-" + i);
+            itemInventoryMapper.insert(item);
+            itemInventoryExternalCatalogItemMapper.insert(itemInventoryExternalCatalogItem(
+                    item.getItemInventoryId(),
+                    insertExternalCatalogItem("paging-primary-" + i).getExternalCatalogItemId()
+            ));
+            ItemInventoryExternalCatalogItem secondary = itemInventoryExternalCatalogItem(
+                    item.getItemInventoryId(),
+                    insertExternalCatalogItem("paging-secondary-" + i).getExternalCatalogItemId()
+            );
+            secondary.setPrimary(false);
+            itemInventoryExternalCatalogItemMapper.insert(secondary);
+        }
+
+        ItemInventorySearchCriteria firstPage = ItemInventorySearchCriteria.builder().limit(2).offset(0).build();
+        assertThat(itemInventoryMapper.search(firstPage))
+                .extracting(ItemInventory::getUuid)
+                .containsExactlyInAnyOrder("uuid-paging-1", "uuid-paging-2");
+        assertThat(itemInventoryMapper.search(firstPage))
+                .allSatisfy(item -> assertThat(item.getExternalCatalogItems()).hasSize(2));
+        assertThat(itemInventoryMapper.search(ItemInventorySearchCriteria.builder().limit(2).offset(2).build()))
+                .extracting(ItemInventory::getUuid)
+                .containsExactly("uuid-paging-3");
+        assertThat(itemInventoryMapper.countSearch(firstPage)).isEqualTo(3);
+
+        // A search by item number returns the item with all of its links, not only the matching one.
+        ItemInventorySearchCriteria bySecondaryNumber = ItemInventorySearchCriteria.builder()
+                .itemNumber("paging-secondary-2").limit(10).offset(0).build();
+        assertThat(itemInventoryMapper.search(bySecondaryNumber))
+                .singleElement()
+                .satisfies(item -> {
+                    assertThat(item.getUuid()).isEqualTo("uuid-paging-2");
+                    assertThat(item.getExternalCatalogItems())
+                            .extracting(link -> link.getExternalCatalogItem().getExternalItemKey())
+                            .containsExactlyInAnyOrder("paging-primary-2", "paging-secondary-2");
+                });
+        assertThat(itemInventoryMapper.countSearch(bySecondaryNumber)).isOne();
+    }
+
     private void assertHydratedCatalogLink(ItemInventoryExternalCatalogItem link) {
         assertThat(link.getExternalCatalogItem()).isNotNull();
         assertThat(link.getExternalCatalogItem().getExternalItemKey()).isEqualTo("uuid-inventory-catalog-item");

@@ -69,10 +69,41 @@ public interface ItemInventoryMapper {
                 ON est.external_service_type_id = es.external_service_type_id
             """;
 
+    /**
+     * The search filters, written against {@code item_inventory ii} alone. The catalog filters are an
+     * EXISTS on the item's links, so an item with several links is still one row, and a match on any
+     * one link selects the item with all of them.
+     *
+     * <p>{@code itemNumber} matches a catalog item's key, or the Product Number of a LEGO wooden toys
+     * catalog entry, whose key is its address slug. {@code catalogServiceCode} limits the match to one
+     * catalog; on its own it selects items that have a link in that catalog.
+     */
     String SEARCH_WHERE_CLAUSE = """
             <where>
-                <if test="criteria.itemNumber != null and criteria.itemNumber != ''">
-                    AND eci.external_item_key = #{criteria.itemNumber}
+                <if test="(criteria.itemNumber != null and criteria.itemNumber != '') or (criteria.catalogServiceCode != null and criteria.catalogServiceCode != '')">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM item_inventory_external_catalog_item fl
+                        JOIN external_catalog_item fe
+                            ON fe.external_catalog_item_id = fl.external_catalog_item_id
+                        <if test="criteria.catalogServiceCode != null and criteria.catalogServiceCode != ''">
+                        JOIN external_service fs
+                            ON fs.external_service_id = fe.external_service_id
+                            AND fs.service_code = #{criteria.catalogServiceCode}
+                        </if>
+                        WHERE fl.item_inventory_id = ii.item_inventory_id
+                        <if test="criteria.itemNumber != null and criteria.itemNumber != ''">
+                        AND (
+                            fe.external_item_key = #{criteria.itemNumber}
+                            OR EXISTS (
+                                SELECT 1
+                                FROM lego_wooden_toy_catalog_item fw
+                                WHERE fw.external_catalog_item_id = fe.external_catalog_item_id
+                                AND fw.product_number = #{criteria.itemNumber}
+                            )
+                        )
+                        </if>
+                    )
                 </if>
                 <if test="criteria.description != null and criteria.description != ''">
                     AND LOWER(ii.description) LIKE LOWER(CONCAT('%', #{criteria.description}, '%'))
@@ -129,13 +160,24 @@ public interface ItemInventoryMapper {
     @ResultMap("itemInventoryResultMap")
     Set<ItemInventory> findAll();
 
+    /**
+     * One page of items, each with all of its catalog links. The limit and offset count items: they are
+     * applied to the item ids first, and the links are joined to that page. Applied to the joined rows
+     * instead, an item with two links would take two places and pages would come up short.
+     */
     @Select("""
             <script>
             SELECT ${columns}
             ${fromClause}
+            JOIN (
+                SELECT ii.item_inventory_id
+                FROM item_inventory ii
             """ + SEARCH_WHERE_CLAUSE + """
+                ORDER BY ii.item_inventory_id
+                LIMIT #{criteria.limit} OFFSET #{criteria.offset}
+            ) page
+                ON page.item_inventory_id = ii.item_inventory_id
             ORDER BY ii.item_inventory_id
-            LIMIT #{criteria.limit} OFFSET #{criteria.offset}
             </script>
             """)
     @ResultMap("itemInventoryResultMap")
@@ -149,21 +191,15 @@ public interface ItemInventoryMapper {
         return search(criteria, ALL_COLUMNS, FROM_CLAUSE);
     }
 
+    /** The number of items the same criteria select, whatever the page. */
     @Select("""
             <script>
-            SELECT COUNT(DISTINCT ii.item_inventory_id)
-            ${fromClause}
+            SELECT COUNT(*)
+            FROM item_inventory ii
             """ + SEARCH_WHERE_CLAUSE + """
             </script>
             """)
-    int countSearch(
-            @Param("criteria") ItemInventorySearchCriteria criteria,
-            @Param("fromClause") String fromClause
-    );
-
-    default int countSearch(ItemInventorySearchCriteria criteria) {
-        return countSearch(criteria, FROM_CLAUSE);
-    }
+    int countSearch(@Param("criteria") ItemInventorySearchCriteria criteria);
 
     @Select("""
             SELECT ${columns}

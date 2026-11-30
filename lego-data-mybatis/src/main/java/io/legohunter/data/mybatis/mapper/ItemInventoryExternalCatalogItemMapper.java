@@ -98,18 +98,32 @@ public interface ItemInventoryExternalCatalogItemMapper {
             """)
     int delete(@Param("itemInventoryId") Integer itemInventoryId, @Param("externalCatalogItemId") Integer externalCatalogItemId);
 
-    @Insert("""
-            INSERT INTO item_inventory_external_catalog_item (item_inventory_id,
-                                                              external_catalog_item_id,
-                                                              is_primary,
-                                                              created_at)
-            VALUES (#{itemInventoryId},
-                    #{externalCatalogItemId},
-                    #{primary},
-                    COALESCE(#{createdAt}, CURRENT_TIMESTAMP))
-            ON DUPLICATE KEY UPDATE
-                is_primary = VALUES(is_primary),
-                created_at = COALESCE(#{createdAt}, created_at)
+    // There is no upsert here on purpose. The table has two unique keys (the link, and one primary link
+    // per item), and INSERT ... ON DUPLICATE KEY UPDATE acts on whichever one collides: adding a second
+    // primary link would silently rewrite the item's existing primary link instead of failing.
+
+    /** Makes every link of the item secondary. Only as the first half of a change of primary link. */
+    @Update("""
+            UPDATE item_inventory_external_catalog_item
+            SET is_primary = FALSE
+            WHERE item_inventory_id = #{itemInventoryId}
+              AND is_primary = TRUE
             """)
-    int upsert(ItemInventoryExternalCatalogItem itemInventoryExternalCatalogItem);
+    int clearPrimary(Integer itemInventoryId);
+
+    /** Makes one existing link the primary one. The item must have no primary link at that moment. */
+    @Update("""
+            UPDATE item_inventory_external_catalog_item
+            SET is_primary = TRUE
+            WHERE item_inventory_id = #{itemInventoryId}
+              AND external_catalog_item_id = #{externalCatalogItemId}
+            """)
+    int setPrimary(@Param("itemInventoryId") Integer itemInventoryId, @Param("externalCatalogItemId") Integer externalCatalogItemId);
+
+    /**
+     * Locks the item's row until the caller's transaction ends, so two writers of one item's links
+     * take turns. Returns the id, or null when there is no such item.
+     */
+    @Select("SELECT item_inventory_id FROM item_inventory WHERE item_inventory_id = #{itemInventoryId} FOR UPDATE")
+    Integer lockItem(Integer itemInventoryId);
 }
