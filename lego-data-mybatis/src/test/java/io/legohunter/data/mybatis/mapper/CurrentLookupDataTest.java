@@ -37,7 +37,7 @@ class CurrentLookupDataTest extends MapperTestSupport {
         assertThat(transactionTypeMapper.findAll()).extracting(TransactionType::getTransactionTypeCode)
                 .containsExactlyInAnyOrder("A", "B", "F", "G", "P", "RM", "S", "TG", "TR", "YS");
         assertThat(transactionPlatformMapper.findAll()).extracting(TransactionPlatform::getTransactionPlatformName)
-                .containsExactlyInAnyOrder("Bricklink", "eBay", "Private", "CataWiki", "Lauritz");
+                .containsExactlyInAnyOrder("Bricklink", "eBay", "Private", "CataWiki", "Lauritz", "Svendborg Auktionerne ApS");
         assertThat(paymentPlatformMapper.findAll()).extracting(PaymentPlatform::getPaymentPlatformName)
                 .containsExactlyInAnyOrder("PayPal", "Credit Card");
         assertThat(externalServiceTypeMapper.findAll()).extracting(ExternalServiceType::getExternalServiceTypeName)

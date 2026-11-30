@@ -54,7 +54,8 @@ INSERT INTO transaction_platform (transaction_platform_id, transaction_platform_
     (2, 'eBay'),
     (3, 'Private'),
     (4, 'CataWiki'),
-    (5, 'Lauritz');
+    (5, 'Lauritz'),
+    (6, 'Svendborg Auktionerne ApS');
 
 INSERT INTO payment_platform (payment_platform_id, payment_platform_name, payment_platform_url) VALUES
     (1, 'PayPal', 'https://www.paypal.com/'),
