@@ -7,6 +7,7 @@ import io.legohunter.data.dto.ExternalService;
 import io.legohunter.data.dto.ExternalServiceCapability;
 import io.legohunter.data.dto.ItemInventory;
 import io.legohunter.data.dto.ItemInventorySearchCriteria;
+import io.legohunter.data.dto.LegoWoodenToyCatalogEntry;
 import io.legohunter.data.dto.LegoWoodenToyCatalogEntryKey;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItem;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItemImage;
@@ -108,6 +109,38 @@ class LegoWoodenToyCatalogDaoTest {
 
         assertThat(found).extracting(LegoWoodenToyCatalogItem::getEnglishTitle).containsExactly("Train", "Ferry");
         assertThat(legoWoodenToyCatalogDao.findItemsByProductNumber("no-such-number")).isEmpty();
+    }
+
+    @Test
+    void entriesAreSearchedByProductNumberAndByTitle() {
+        ExternalCatalogItem ferry = entry("s330-ferry-1957", "sblt1", "Ferry", 1957);
+        ExternalCatalogItem train = entry("s330-train-1943", "sblt2", "Train", 1943);
+        ExternalCatalogItem goods = entry("sa-76-goods-train", "sblt3", "Goods Train", 1950);
+        legoWoodenToyCatalogDao.upsertItem(item(ferry, "S330", "Færge", "Ferry", "1957").productNumberSortable("S0330").build());
+        legoWoodenToyCatalogDao.upsertItem(item(train, "S330", "Tog", "Train", "1943").productNumberSortable("S0330").build());
+        legoWoodenToyCatalogDao.upsertItem(item(goods, "SA/76", "Godstog", "Goods Train, Locomotive and 2 Wagons", "1950")
+                .productNumberSortable("SA0076").build());
+        byte[] picture = "picture".getBytes(StandardCharsets.UTF_8);
+        legoWoodenToyCatalogDao.insertImage(image(ferry, 0, "ferry.png", picture, sha('a')).build());
+        legoWoodenToyCatalogDao.insertImage(image(ferry, 1, "ferry-2.png", picture, sha('b')).build());
+
+        // One number, two entries, in launch-year order; the number matches in full and ignores case.
+        List<LegoWoodenToyCatalogEntry> byNumber = legoWoodenToyCatalogDao.searchEntries("s330", null, 50);
+        assertThat(byNumber).extracting(LegoWoodenToyCatalogEntry::getExternalItemKey)
+                .containsExactly("s330-train-1943", "s330-ferry-1957");
+        assertThat(byNumber).extracting(LegoWoodenToyCatalogEntry::getImageCount).containsExactly(0, 2);
+        assertThat(legoWoodenToyCatalogDao.searchEntries("S33", null, 50)).isEmpty();
+        assertThat(legoWoodenToyCatalogDao.searchEntries("sa/76", " ", 50))
+                .extracting(LegoWoodenToyCatalogEntry::getExternalCatalogItemId)
+                .containsExactly(goods.getExternalCatalogItemId());
+
+        // Title text may sit anywhere in the English or the original title.
+        assertThat(legoWoodenToyCatalogDao.searchEntries(null, "godstog", 50))
+                .extracting(LegoWoodenToyCatalogEntry::getProductNumber).containsExactly("SA/76");
+        assertThat(legoWoodenToyCatalogDao.searchEntries("S330", "train", 50))
+                .extracting(LegoWoodenToyCatalogEntry::getEnglishTitle).containsExactly("Train");
+        assertThat(legoWoodenToyCatalogDao.searchEntries("S330", null, 1)).hasSize(1);
+        assertThat(legoWoodenToyCatalogDao.searchEntries("S330", "no such title", 50)).isEmpty();
     }
 
     @Test

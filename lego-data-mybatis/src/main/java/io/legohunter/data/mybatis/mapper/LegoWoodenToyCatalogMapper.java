@@ -1,5 +1,6 @@
 package io.legohunter.data.mybatis.mapper;
 
+import io.legohunter.data.dto.LegoWoodenToyCatalogEntry;
 import io.legohunter.data.dto.LegoWoodenToyCatalogEntryKey;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItem;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItemImage;
@@ -141,6 +142,60 @@ public interface LegoWoodenToyCatalogMapper {
             + "ORDER BY launch_year_text, external_catalog_item_id")
     @ResultMap("legoWoodenToyCatalogItemResultMap")
     List<LegoWoodenToyCatalogItem> findItemsByProductNumber(@Param("productNumber") String productNumber);
+
+    /**
+     * Entries by Product Number, by words of a title, or both. The number must match in full, ignoring
+     * case; the title text may appear anywhere in the English or the original title. Ordered by number,
+     * then launch year, so entries that share a number sit together.
+     */
+    @Select("""
+            <script>
+            SELECT eci.external_catalog_item_id,
+                   eci.external_item_key,
+                   w.entry_source,
+                   w.product_number,
+                   w.alternate_number_text,
+                   w.original_title,
+                   w.english_title,
+                   w.launch_year_text,
+                   w.exit_year_text,
+                   w.average_size_text,
+                   w.series_text,
+                   (SELECT COUNT(*)
+                    FROM lego_wooden_toy_catalog_item_image i
+                    WHERE i.external_catalog_item_id = w.external_catalog_item_id) AS image_count
+            FROM lego_wooden_toy_catalog_item w
+                     JOIN external_catalog_item eci ON eci.external_catalog_item_id = w.external_catalog_item_id
+            <where>
+                <if test="productNumber != null">
+                    LOWER(w.product_number) = LOWER(#{productNumber})
+                </if>
+                <if test="title != null">
+                    AND (LOWER(w.english_title) LIKE CONCAT('%', LOWER(#{title}), '%')
+                         OR LOWER(w.original_title) LIKE CONCAT('%', LOWER(#{title}), '%'))
+                </if>
+            </where>
+            ORDER BY w.product_number_sortable, w.launch_year_text, eci.external_item_key
+            LIMIT #{limit}
+            </script>
+            """)
+    @Results(id = "legoWoodenToyCatalogEntryResultMap", value = {
+            @Result(property = "externalCatalogItemId", column = "external_catalog_item_id", id = true),
+            @Result(property = "externalItemKey", column = "external_item_key"),
+            @Result(property = "entrySource", column = "entry_source"),
+            @Result(property = "productNumber", column = "product_number"),
+            @Result(property = "alternateNumberText", column = "alternate_number_text"),
+            @Result(property = "originalTitle", column = "original_title"),
+            @Result(property = "englishTitle", column = "english_title"),
+            @Result(property = "launchYearText", column = "launch_year_text"),
+            @Result(property = "exitYearText", column = "exit_year_text"),
+            @Result(property = "averageSizeText", column = "average_size_text"),
+            @Result(property = "seriesText", column = "series_text"),
+            @Result(property = "imageCount", column = "image_count")
+    })
+    List<LegoWoodenToyCatalogEntry> searchEntries(@Param("productNumber") String productNumber,
+                                                  @Param("title") String title,
+                                                  @Param("limit") int limit);
 
     @Select("SELECT COUNT(*) FROM lego_wooden_toy_catalog_item WHERE entry_source = #{entrySource}")
     int countItemsBySource(@Param("entrySource") String entrySource);

@@ -1,5 +1,6 @@
 package io.legohunter.data.dao;
 
+import io.legohunter.data.dto.LegoWoodenToyCatalogEntry;
 import io.legohunter.data.dto.LegoWoodenToyCatalogEntryKey;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItem;
 import io.legohunter.data.dto.LegoWoodenToyCatalogItemImage;
@@ -34,6 +35,19 @@ public class LegoWoodenToyCatalogDao {
     /** Every entry that carries the Product Number. More than one is normal: LEGO reused numbers. */
     public List<LegoWoodenToyCatalogItem> findItemsByProductNumber(String productNumber) {
         return legoWoodenToyCatalogMapper.findItemsByProductNumber(productNumber);
+    }
+
+    /**
+     * Entries by Product Number, by words of a title, or both; a blank value is not a filter. The number
+     * must match in full, ignoring case; the title text may appear anywhere in the English or the
+     * original title. At most {@code limit} entries, ordered by number and launch year.
+     */
+    public List<LegoWoodenToyCatalogEntry> searchEntries(String productNumber, String title, int limit) {
+        return legoWoodenToyCatalogMapper.searchEntries(trimToNull(productNumber), trimToNull(title), limit);
+    }
+
+    private static String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     public int countItemsBySource(String entrySource) {
