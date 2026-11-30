@@ -8,6 +8,7 @@ import io.legohunter.data.dto.ItemInventoryExternalCatalogItem;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @MapperIntegrationTest
 class ExternalCatalogMapperTest extends MapperTestSupport {
@@ -136,11 +137,49 @@ class ExternalCatalogMapperTest extends MapperTestSupport {
         assertThat(itemInventoryExternalCatalogItemMapper.findByExternalCatalogItemId(item.getExternalCatalogItemId())).hasSize(1);
         assertThat(itemInventoryExternalCatalogItemMapper.findAll()).hasSize(1);
 
-        join.setPrimary(true);
-        itemInventoryExternalCatalogItemMapper.upsert(join);
+        assertThat(itemInventoryExternalCatalogItemMapper.setPrimary(inventory.getItemInventoryId(), item.getExternalCatalogItemId())).isOne();
         assertThat(itemInventoryExternalCatalogItemMapper.findByItemInventoryIdAndExternalCatalogItemId(inventory.getItemInventoryId(), item.getExternalCatalogItemId()))
                 .hasValueSatisfying(found -> assertThat(found.getPrimary()).isTrue());
+        assertThat(itemInventoryExternalCatalogItemMapper.lockItem(inventory.getItemInventoryId())).isEqualTo(inventory.getItemInventoryId());
+        assertThat(itemInventoryExternalCatalogItemMapper.lockItem(-1)).isNull();
 
         assertThat(itemInventoryExternalCatalogItemMapper.delete(inventory.getItemInventoryId(), item.getExternalCatalogItemId())).isOne();
+    }
+
+    @Test
+    void theDatabaseAllowsOnePrimaryLinkPerItemAndAnyNumberOfOthers() {
+        ItemInventory inventory = insertItemInventory("uuid-one-primary");
+        ItemInventory otherInventory = insertItemInventory("uuid-one-primary-other");
+        ExternalCatalogItem first = insertExternalCatalogItem("one-primary-1");
+        ExternalCatalogItem second = insertExternalCatalogItem("one-primary-2");
+        ExternalCatalogItem third = insertExternalCatalogItem("one-primary-3");
+
+        itemInventoryExternalCatalogItemMapper.insert(itemInventoryExternalCatalogItem(inventory.getItemInventoryId(), first.getExternalCatalogItemId()));
+        // The same catalog item may be another item's primary link: the rule is per item.
+        itemInventoryExternalCatalogItemMapper.insert(itemInventoryExternalCatalogItem(otherInventory.getItemInventoryId(), first.getExternalCatalogItemId()));
+
+        ItemInventoryExternalCatalogItem secondPrimary = itemInventoryExternalCatalogItem(inventory.getItemInventoryId(), second.getExternalCatalogItemId());
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemMapper.insert(secondPrimary))
+                .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+
+        for (ExternalCatalogItem other : java.util.List.of(second, third)) {
+            ItemInventoryExternalCatalogItem secondary = itemInventoryExternalCatalogItem(inventory.getItemInventoryId(), other.getExternalCatalogItemId());
+            secondary.setPrimary(false);
+            itemInventoryExternalCatalogItemMapper.insert(secondary);
+        }
+        assertThat(itemInventoryExternalCatalogItemMapper.findByItemInventoryId(inventory.getItemInventoryId())).hasSize(3);
+
+        // Promoting a second link while the first is still primary is refused; after clearing, it works.
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemMapper.setPrimary(inventory.getItemInventoryId(), second.getExternalCatalogItemId()))
+                .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+        assertThat(itemInventoryExternalCatalogItemMapper.clearPrimary(inventory.getItemInventoryId())).isOne();
+        assertThat(itemInventoryExternalCatalogItemMapper.setPrimary(inventory.getItemInventoryId(), second.getExternalCatalogItemId())).isOne();
+        assertThat(itemInventoryExternalCatalogItemMapper.findByItemInventoryId(inventory.getItemInventoryId()))
+                .filteredOn(link -> Boolean.TRUE.equals(link.getPrimary()))
+                .extracting(ItemInventoryExternalCatalogItem::getExternalCatalogItemId)
+                .containsExactly(second.getExternalCatalogItemId());
+        assertThat(itemInventoryExternalCatalogItemMapper.findByItemInventoryId(otherInventory.getItemInventoryId()))
+                .singleElement()
+                .satisfies(link -> assertThat(link.getPrimary()).isTrue());
     }
 }
