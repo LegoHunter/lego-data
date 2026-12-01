@@ -50,10 +50,14 @@ class ValidatorCoverageTest {
         assertThat(validator.isValid(null, context)).isTrue();
 
         when(externalServiceDao.findByServiceCode("BRICKLINK")).thenReturn(Optional.of(bricklink));
-        when(catalogItemDao.findByExternalServiceIdAndExternalItemKey(1, "6390-1")).thenReturn(Optional.of(catalogItem));
+        when(catalogItemDao.findAllByExternalServiceIdAndExternalItemKey(1, "6390-1")).thenReturn(List.of(catalogItem));
         assertThat(validator.isValid("6390-1", context)).isTrue();
 
-        when(catalogItemDao.findByExternalServiceIdAndExternalItemKey(1, "missing")).thenReturn(Optional.empty());
+        when(catalogItemDao.findAllByExternalServiceIdAndExternalItemKey(1, "missing")).thenReturn(List.of());
+
+        // A number that a set and a gear item share exists.
+        when(catalogItemDao.findAllByExternalServiceIdAndExternalItemKey(1, "918-1")).thenReturn(List.of(catalogItem, catalogItem));
+        assertThat(validator.isValid("918-1", context)).isTrue();
         assertThat(validator.isValid("missing", context)).isFalse();
         verify(context).buildConstraintViolationWithTemplate("Item Number [missing] was not found in external service BRICKLINK");
     }

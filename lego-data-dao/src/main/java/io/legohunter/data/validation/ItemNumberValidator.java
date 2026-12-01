@@ -29,8 +29,11 @@ public class ItemNumberValidator implements ConstraintValidator<ItemNumberExists
 
         context.disableDefaultConstraintViolation();
         return externalServiceDao.findByServiceCode(externalServiceCode)
-                .flatMap(externalService -> externalCatalogItemDao.findByExternalServiceIdAndExternalItemKey(externalService.getExternalServiceId(), value.toString()))
-                .map(externalCatalogItem -> true)
+                // The number exists when any item type uses it. Which item is meant is decided where the item is resolved.
+                .filter(externalService -> !externalCatalogItemDao
+                        .findAllByExternalServiceIdAndExternalItemKey(externalService.getExternalServiceId(), value.toString())
+                        .isEmpty())
+                .map(externalService -> true)
                 .orElseGet(() -> {
                     context.disableDefaultConstraintViolation();
                     context.buildConstraintViolationWithTemplate(String.format("Item Number [%s] was not found in external service %s", value, externalServiceCode))

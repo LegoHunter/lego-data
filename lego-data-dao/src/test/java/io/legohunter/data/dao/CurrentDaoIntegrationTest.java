@@ -33,6 +33,7 @@ import java.time.ZonedDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @ExtendWith(SpringExtension.class)
 @Import({MyBatisV2Configuration.class, LegoDataDaoConfiguration.class})
@@ -402,6 +403,47 @@ class CurrentDaoIntegrationTest {
         service.setServiceUrl("https://" + serviceCode.toLowerCase().replace('_', '-') + ".example");
         service.setExternalServiceTypeId(externalServiceTypeId);
         return service;
+    }
+
+    @Test
+    void catalogItemsOfDifferentItemTypesCanShareAnItemNumber() {
+        ExternalCatalogItem set = externalCatalogItem("918-1", null);
+        set.setItemTypeCode("S");
+        set.setItemName("Space Transport");
+        ExternalCatalogItem gear = externalCatalogItem("918-1", null);
+        gear.setItemTypeCode("G");
+        gear.setItemName("Chevrolet - Tanker BP");
+
+        ExternalCatalogItem storedSet = externalCatalogItemDao.upsert(set);
+        ExternalCatalogItem storedGear = externalCatalogItemDao.upsert(gear);
+
+        // The second load of a number does not overwrite the first: each item type keeps its own row.
+        assertThat(storedGear.getExternalCatalogItemId()).isNotEqualTo(storedSet.getExternalCatalogItemId());
+        assertThat(externalCatalogItemDao.findAllByExternalServiceIdAndExternalItemKey(2, "918-1"))
+                .extracting(ExternalCatalogItem::getItemTypeCode, ExternalCatalogItem::getItemName)
+                .containsExactly(tuple("G", "Chevrolet - Tanker BP"), tuple("S", "Space Transport"));
+        assertThat(externalCatalogItemDao.findByExternalServiceIdAndItemTypeCodeAndExternalItemKey(2, "S", "918-1"))
+                .hasValueSatisfying(found -> assertThat(found.getExternalCatalogItemId()).isEqualTo(storedSet.getExternalCatalogItemId()));
+        assertThat(externalCatalogItemDao.findByExternalServiceIdAndItemTypeCodeAndExternalItemKey(2, " G ", "918-1"))
+                .hasValueSatisfying(found -> assertThat(found.getExternalCatalogItemId()).isEqualTo(storedGear.getExternalCatalogItemId()));
+        assertThat(externalCatalogItemDao.findByExternalServiceIdAndItemTypeCodeAndExternalItemKey(2, "B", "918-1")).isEmpty();
+
+        // By number alone nothing says which one is meant.
+        assertThatThrownBy(() -> externalCatalogItemDao.findByExternalServiceIdAndExternalItemKey(2, "918-1"))
+                .isInstanceOf(AmbiguousCatalogItemException.class)
+                .hasMessage("Item number 918-1 is used by more than one item type: G (Chevrolet - Tanker BP); S (Space Transport)");
+        assertThatThrownBy(() -> externalCatalogItemDao.findByExternalServiceIdAndItemTypeCodeAndExternalItemKey(2, null, "918-1"))
+                .isInstanceOf(AmbiguousCatalogItemException.class);
+
+        // Loading the set again updates the set's row and leaves the gear item alone.
+        ExternalCatalogItem renamedSet = externalCatalogItem("918-1", null);
+        renamedSet.setItemTypeCode("S");
+        renamedSet.setItemName("Space Transport (renamed)");
+        assertThat(externalCatalogItemDao.upsert(renamedSet))
+                .extracting(ExternalCatalogItem::getExternalCatalogItemId, ExternalCatalogItem::getItemName)
+                .containsExactly(storedSet.getExternalCatalogItemId(), "Space Transport (renamed)");
+        assertThat(externalCatalogItemDao.findByExternalCatalogItemId(storedGear.getExternalCatalogItemId()))
+                .hasValueSatisfying(found -> assertThat(found.getItemName()).isEqualTo("Chevrolet - Tanker BP"));
     }
 
     private ExternalCatalogItem externalCatalogItem(String itemKey, String uniqueKey) {
