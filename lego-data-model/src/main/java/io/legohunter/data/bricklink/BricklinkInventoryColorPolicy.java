@@ -20,6 +20,19 @@ public final class BricklinkInventoryColorPolicy {
                     "BrickLink SET inventory must use colorId 0 (Not Applicable)"
             );
         }
+        if (isColorOptional(itemTypeCode)) {
+            if (requestedColorId == null || requestedColorId == NOT_APPLICABLE_COLOR_ID) {
+                return Resolution.valid(NOT_APPLICABLE_COLOR_ID);
+            }
+            if (requestedColorId < NOT_APPLICABLE_COLOR_ID) {
+                return Resolution.invalid(
+                        INVALID_COLOR_ID,
+                        "BrickLink colorId must be 0 (Not Applicable) or positive for item type "
+                                + displayItemType(itemTypeCode)
+                );
+            }
+            return Resolution.valid(requestedColorId);
+        }
         if (requestedColorId == null) {
             return Resolution.invalid(
                     MISSING_COLOR_ID,
@@ -38,6 +51,16 @@ public final class BricklinkInventoryColorPolicy {
     private static boolean isSet(String itemTypeCode) {
         String normalized = normalize(itemTypeCode);
         return "S".equals(normalized) || "SET".equals(normalized);
+    }
+
+    /**
+     * Gear and books: BrickLink lists most of them with no color, and some in a color. A lot without a color
+     * is created as Not Applicable; a positive color is passed on as given (HOMELAB-172).
+     */
+    private static boolean isColorOptional(String itemTypeCode) {
+        String normalized = normalize(itemTypeCode);
+        return "G".equals(normalized) || "GEAR".equals(normalized)
+                || "B".equals(normalized) || "BOOK".equals(normalized);
     }
 
     private static String displayItemType(String itemTypeCode) {
