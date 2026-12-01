@@ -3,6 +3,7 @@ package io.legohunter.data.mybatis.mapper;
 import io.legohunter.data.dto.ExternalCatalogItem;
 import org.apache.ibatis.annotations.*;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -61,22 +62,50 @@ public interface ExternalCatalogItemMapper {
         return findByExternalCatalogItemId(externalCatalogItemId, ALL_COLUMNS, FROM_CLAUSE);
     }
 
+    /**
+     * Every item of a service with this key, one per item type that uses it. A catalog item is identified by
+     * service, item type and key: BrickLink numbers a set and a gear item independently, so one number can
+     * name both.
+     */
     @Select("""
             SELECT ${columns}
             ${fromClause}
             WHERE eci.external_service_id = #{externalServiceId}
               AND eci.external_item_key = #{externalItemKey}
+            ORDER BY eci.item_type_code
             """)
     @ResultMap("externalCatalogItemResultMap")
-    Optional<ExternalCatalogItem> findByExternalServiceIdAndExternalItemKey(
+    List<ExternalCatalogItem> findAllByExternalServiceIdAndExternalItemKey(
             @Param("externalServiceId") Integer externalServiceId,
             @Param("externalItemKey") String externalItemKey,
             @Param("columns") String columns,
             @Param("fromClause") String fromClause
     );
 
-    default Optional<ExternalCatalogItem> findByExternalServiceIdAndExternalItemKey(Integer externalServiceId, String externalItemKey) {
-        return findByExternalServiceIdAndExternalItemKey(externalServiceId, externalItemKey, ALL_COLUMNS, FROM_CLAUSE);
+    default List<ExternalCatalogItem> findAllByExternalServiceIdAndExternalItemKey(Integer externalServiceId, String externalItemKey) {
+        return findAllByExternalServiceIdAndExternalItemKey(externalServiceId, externalItemKey, ALL_COLUMNS, FROM_CLAUSE);
+    }
+
+    @Select("""
+            SELECT ${columns}
+            ${fromClause}
+            WHERE eci.external_service_id = #{externalServiceId}
+              AND eci.item_type_code = #{itemTypeCode}
+              AND eci.external_item_key = #{externalItemKey}
+            """)
+    @ResultMap("externalCatalogItemResultMap")
+    Optional<ExternalCatalogItem> findByExternalServiceIdAndItemTypeCodeAndExternalItemKey(
+            @Param("externalServiceId") Integer externalServiceId,
+            @Param("itemTypeCode") String itemTypeCode,
+            @Param("externalItemKey") String externalItemKey,
+            @Param("columns") String columns,
+            @Param("fromClause") String fromClause
+    );
+
+    default Optional<ExternalCatalogItem> findByExternalServiceIdAndItemTypeCodeAndExternalItemKey(
+            Integer externalServiceId, String itemTypeCode, String externalItemKey) {
+        return findByExternalServiceIdAndItemTypeCodeAndExternalItemKey(
+                externalServiceId, itemTypeCode, externalItemKey, ALL_COLUMNS, FROM_CLAUSE);
     }
 
     @Select("""

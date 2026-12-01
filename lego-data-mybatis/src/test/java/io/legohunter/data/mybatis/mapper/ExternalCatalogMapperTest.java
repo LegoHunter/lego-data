@@ -67,7 +67,7 @@ class ExternalCatalogMapperTest extends MapperTestSupport {
                             .extracting(ExternalCategory::getExternalCategoryKey)
                             .containsExactly("5");
                 });
-        assertThat(externalCatalogItemMapper.findByExternalServiceIdAndExternalItemKey(2, "3001-1")).isPresent();
+        assertThat(externalCatalogItemMapper.findAllByExternalServiceIdAndExternalItemKey(2, "3001-1")).hasSize(1);
         assertThat(externalCatalogItemMapper.findByExternalServiceIdAndExternalUniqueKey(2, "123")).isPresent();
         assertThat(externalCatalogItemMapper.findAll()).extracting(ExternalCatalogItem::getExternalItemKey).contains("3001-1");
 

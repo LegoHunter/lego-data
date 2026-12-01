@@ -166,7 +166,7 @@ class DaoBranchCoverageTest {
                 .externalUniqueKey("4997")
                 .build();
 
-        when(mapper.findByExternalServiceIdAndExternalItemKey(1, "missing")).thenReturn(Optional.empty());
+        when(mapper.findAllByExternalServiceIdAndExternalItemKey(1, "missing")).thenReturn(List.of());
         when(mapper.findByExternalServiceIdAndExternalUniqueKey(1, "4997")).thenReturn(Optional.of(hydrated));
 
         assertThat(dao.upsert(catalogItem)).isSameAs(hydrated);

@@ -141,7 +141,9 @@ CREATE TABLE external_catalog_item (
     item_type_code VARCHAR(64) NOT NULL,
     item_url VARCHAR(1024),
     year_released INT,
-    UNIQUE (external_service_id, external_item_key)
+    -- A catalog item is identified by service, item type and key (deployer changeset 2.14.0): BrickLink numbers
+    -- each item type on its own, so a set and a gear item can share a number.
+    UNIQUE (external_service_id, item_type_code, external_item_key)
 );
 
 -- LEGO's wooden toys catalog (deployer changeset 2.10.0-wooden-toys-catalog). MySQL has LONGBLOB for image.
