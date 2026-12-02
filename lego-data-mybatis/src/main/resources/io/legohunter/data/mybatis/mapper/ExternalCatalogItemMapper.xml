@@ -9,6 +9,8 @@
     <result column="item_type_code"           property="itemTypeCode"/>
     <result column="item_url"                 property="itemUrl"/>
     <result column="year_released"            property="yearReleased"/>
+    <result column="last_seen_at"             property="lastSeenAt"/>
+    <result column="no_longer_listed"         property="noLongerListed"/>
     <association property="externalService"
                  resultMap="io.legohunter.data.mybatis.mapper.ExternalServiceMapper.externalServiceResultMap"
                  columnPrefix="es_"

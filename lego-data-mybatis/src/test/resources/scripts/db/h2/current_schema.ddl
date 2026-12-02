@@ -33,6 +33,7 @@ DROP TABLE IF EXISTS payment;
 DROP TABLE IF EXISTS transaction_item;
 DROP TABLE IF EXISTS transactions;
 DROP TABLE IF EXISTS party;
+DROP TABLE IF EXISTS external_catalog_load;
 DROP TABLE IF EXISTS external_catalog_item;
 DROP TABLE IF EXISTS external_category;
 DROP TABLE IF EXISTS external_item;
@@ -141,9 +142,20 @@ CREATE TABLE external_catalog_item (
     item_type_code VARCHAR(64) NOT NULL,
     item_url VARCHAR(1024),
     year_released INT,
+    -- The catalog load that last carried the row (deployer changeset 2.15.0).
+    last_seen_at TIMESTAMP,
     -- A catalog item is identified by service, item type and key (deployer changeset 2.14.0): BrickLink numbers
     -- each item type on its own, so a set and a gear item can share a number.
     UNIQUE (external_service_id, item_type_code, external_item_key)
+);
+
+-- Newest completed catalog load per service and item type (deployer changeset 2.15.0). A catalog row not
+-- seen in it is no longer listed by the service.
+CREATE TABLE external_catalog_load (
+    external_service_id INT NOT NULL,
+    item_type_code VARCHAR(64) NOT NULL,
+    last_loaded_at TIMESTAMP NOT NULL,
+    PRIMARY KEY (external_service_id, item_type_code)
 );
 
 -- LEGO's wooden toys catalog (deployer changeset 2.10.0-wooden-toys-catalog). MySQL has LONGBLOB for image.
@@ -737,6 +749,11 @@ ALTER TABLE external_service
 
 ALTER TABLE external_service_capability
     ADD CONSTRAINT fk_external_service_capability_external_service1
+    FOREIGN KEY (external_service_id) REFERENCES external_service (external_service_id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+ALTER TABLE external_catalog_load
+    ADD CONSTRAINT fk_external_catalog_load_external_service
     FOREIGN KEY (external_service_id) REFERENCES external_service (external_service_id)
     ON DELETE RESTRICT ON UPDATE RESTRICT;
 

@@ -123,6 +123,46 @@ public class ItemInventoryExternalCatalogItemDao {
     }
 
     /**
+     * Moves a secondary link of an item to another catalog item, in one step. For the case where a service
+     * renumbered an item: the link to the old catalog item goes, a secondary link to the new one comes.
+     *
+     * <p>Refused when the item has no link to the old catalog item, when that link is the primary one (the
+     * primary link says what the item is; change it with {@link #makePrimary}), or when the item is already
+     * linked to the new catalog item.
+     */
+    @Transactional
+    public ItemInventoryExternalCatalogItem replaceSecondary(Integer itemInventoryId,
+                                                             Integer fromExternalCatalogItemId,
+                                                             Integer toExternalCatalogItemId) {
+        itemInventoryExternalCatalogItemMapper.lockItem(itemInventoryId);
+        Set<ItemInventoryExternalCatalogItem> links = itemInventoryExternalCatalogItemMapper.findByItemInventoryId(itemInventoryId);
+        ItemInventoryExternalCatalogItem from = links.stream()
+                .filter(link -> Objects.equals(link.getExternalCatalogItemId(), fromExternalCatalogItemId))
+                .findFirst()
+                .orElseThrow(() -> new CatalogLinkRuleException(
+                        "Item %d has no link to catalog item %d, so that link cannot be replaced"
+                                .formatted(itemInventoryId, fromExternalCatalogItemId)));
+        if (Boolean.TRUE.equals(from.getPrimary())) {
+            throw new CatalogLinkRuleException(
+                    "Catalog item %d is the primary link of item %d; only a secondary link can be replaced"
+                            .formatted(fromExternalCatalogItemId, itemInventoryId));
+        }
+        if (links.stream().anyMatch(link -> Objects.equals(link.getExternalCatalogItemId(), toExternalCatalogItemId))) {
+            throw new CatalogLinkRuleException(
+                    "Item %d is already linked to catalog item %d"
+                            .formatted(itemInventoryId, toExternalCatalogItemId));
+        }
+        itemInventoryExternalCatalogItemMapper.delete(itemInventoryId, fromExternalCatalogItemId);
+        ItemInventoryExternalCatalogItem to = ItemInventoryExternalCatalogItem.builder()
+                .itemInventoryId(itemInventoryId)
+                .externalCatalogItemId(toExternalCatalogItemId)
+                .primary(false)
+                .build();
+        itemInventoryExternalCatalogItemMapper.insert(to);
+        return reload(to);
+    }
+
+    /**
      * Removes a link. The primary link is refused while the item has other links: make another link
      * primary first. An item's last link can be removed.
      */

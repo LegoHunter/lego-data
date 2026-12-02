@@ -446,6 +446,103 @@ class CurrentDaoIntegrationTest {
                 .hasValueSatisfying(found -> assertThat(found.getItemName()).isEqualTo("Chevrolet - Tanker BP"));
     }
 
+    @Test
+    void catalogItemNotSeenInTheNewestLoadOfItsTypeIsNoLongerListed() {
+        ZonedDateTime november = ZonedDateTime.parse("2026-11-08T10:00:00Z");
+        ZonedDateTime december = ZonedDateTime.parse("2026-12-01T10:00:00Z");
+        ExternalCatalogItem ferry = gear("ferry", november);
+        ExternalCatalogItem crane = gear("crane", november);
+        ExternalCatalogItem neverLoaded = gear("old", null);
+        ExternalCatalogItem set = externalCatalogItem("918-1", null);
+        Integer ferryId = externalCatalogItemDao.upsert(ferry).getExternalCatalogItemId();
+        Integer craneId = externalCatalogItemDao.upsert(crane).getExternalCatalogItemId();
+        Integer neverLoadedId = externalCatalogItemDao.upsert(neverLoaded).getExternalCatalogItemId();
+        Integer setId = externalCatalogItemDao.upsert(set).getExternalCatalogItemId();
+
+        // No load is recorded yet: nothing is known to be gone.
+        assertThat(noLongerListed(ferryId, craneId, neverLoadedId, setId)).containsExactly(false, false, false, false);
+
+        // The November load is recorded: the row no load ever carried is gone, the two it carried are not.
+        externalCatalogItemDao.recordCatalogLoad(2, "G", november);
+        assertThat(noLongerListed(ferryId, craneId, neverLoadedId, setId)).containsExactly(false, false, true, false);
+
+        // The December load carries the crane and a new number, not the ferry.
+        externalCatalogItemDao.upsert(gear("crane", december));
+        Integer newNumberId = externalCatalogItemDao.upsert(gear("330", december)).getExternalCatalogItemId();
+        // Until the load is recorded as read to its end, nothing changes.
+        assertThat(noLongerListed(ferryId, craneId, newNumberId)).containsExactly(false, false, false);
+        externalCatalogItemDao.recordCatalogLoad(2, "G", december);
+        assertThat(noLongerListed(ferryId, craneId, newNumberId, setId)).containsExactly(true, false, false, false);
+        assertThat(externalCatalogItemDao.findByExternalCatalogItemId(craneId).orElseThrow().getLastSeenAt().toInstant())
+                .isEqualTo(december.toInstant());
+
+        // An older load recorded late does not replace the newer one.
+        externalCatalogItemDao.recordCatalogLoad(2, "G", november);
+        assertThat(externalCatalogItemDao.findLastCatalogLoad(2, "G").orElseThrow().toInstant()).isEqualTo(december.toInstant());
+        assertThat(externalCatalogItemDao.findLastCatalogLoad(2, "SET")).isEmpty();
+
+        assertThat(externalCatalogItemDao.countByExternalServiceIdAndItemTypeCode(2, "G")).isEqualTo(4);
+        assertThat(externalCatalogItemDao.countByExternalServiceIdAndItemTypeCode(2, "B")).isZero();
+
+        // A writer that is not a catalog load leaves last_seen_at alone.
+        externalCatalogItemDao.upsert(gear("crane", null));
+        assertThat(noLongerListed(craneId)).containsExactly(false);
+
+        // The flag is the same through an item's links.
+        ItemInventory inventory = itemInventoryDao.insert(itemInventory("no-longer-listed-uuid"));
+        itemInventoryExternalCatalogItemDao.link(inventory.getItemInventoryId(), setId);
+        itemInventoryExternalCatalogItemDao.link(inventory.getItemInventoryId(), ferryId);
+        assertThat(itemInventoryExternalCatalogItemDao.findByItemInventoryId(inventory.getItemInventoryId()))
+                .extracting(link -> link.getExternalCatalogItem().getExternalItemKey(),
+                        link -> link.getExternalCatalogItem().getNoLongerListed())
+                .containsExactlyInAnyOrder(tuple("918-1", false), tuple("ferry", true));
+        assertThat(itemInventoryDao.findByItemInventoryId(inventory.getItemInventoryId()).orElseThrow().getExternalCatalogItems())
+                .extracting(link -> link.getExternalCatalogItem().getExternalItemKey(),
+                        link -> link.getExternalCatalogItem().getNoLongerListed())
+                .containsExactlyInAnyOrder(tuple("918-1", false), tuple("ferry", true));
+    }
+
+    @Test
+    void aSecondaryLinkCanBeReplacedAndThePrimaryLinkCannot() {
+        Integer primaryId = externalCatalogItemDao.upsert(externalCatalogItem("330-ferry-1957", null)).getExternalCatalogItemId();
+        Integer oldId = externalCatalogItemDao.upsert(gear("ferry", null)).getExternalCatalogItemId();
+        Integer newId = externalCatalogItemDao.upsert(gear("330", null)).getExternalCatalogItemId();
+        Integer itemId = itemInventoryDao.insert(itemInventory("replace-link-uuid")).getItemInventoryId();
+        itemInventoryExternalCatalogItemDao.link(itemId, primaryId);
+        itemInventoryExternalCatalogItemDao.link(itemId, oldId);
+
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.replaceSecondary(itemId, primaryId, newId))
+                .isInstanceOf(CatalogLinkRuleException.class)
+                .hasMessageContaining("only a secondary link can be replaced");
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.replaceSecondary(itemId, newId, oldId))
+                .isInstanceOf(CatalogLinkRuleException.class)
+                .hasMessageContaining("has no link to catalog item");
+        assertThatThrownBy(() -> itemInventoryExternalCatalogItemDao.replaceSecondary(itemId, oldId, primaryId))
+                .isInstanceOf(CatalogLinkRuleException.class)
+                .hasMessageContaining("is already linked to catalog item");
+
+        ItemInventoryExternalCatalogItem replaced = itemInventoryExternalCatalogItemDao.replaceSecondary(itemId, oldId, newId);
+
+        assertThat(replaced.getPrimary()).isFalse();
+        assertThat(replaced.getExternalCatalogItem().getExternalItemKey()).isEqualTo("330");
+        assertThat(itemInventoryExternalCatalogItemDao.findByItemInventoryId(itemId))
+                .extracting(ItemInventoryExternalCatalogItem::getExternalCatalogItemId, ItemInventoryExternalCatalogItem::getPrimary)
+                .containsExactlyInAnyOrder(tuple(primaryId, true), tuple(newId, false));
+    }
+
+    private java.util.List<Boolean> noLongerListed(Integer... externalCatalogItemIds) {
+        return java.util.Arrays.stream(externalCatalogItemIds)
+                .map(id -> externalCatalogItemDao.findByExternalCatalogItemId(id).orElseThrow().getNoLongerListed())
+                .toList();
+    }
+
+    private ExternalCatalogItem gear(String itemKey, ZonedDateTime lastSeenAt) {
+        ExternalCatalogItem gear = externalCatalogItem(itemKey, null);
+        gear.setItemTypeCode("G");
+        gear.setLastSeenAt(lastSeenAt);
+        return gear;
+    }
+
     private ExternalCatalogItem externalCatalogItem(String itemKey, String uniqueKey) {
         return ExternalCatalogItem.builder()
                 .externalServiceId(2)

@@ -3,6 +3,7 @@ package io.legohunter.data.mybatis.mapper;
 import io.legohunter.data.dto.ExternalCatalogItem;
 import org.apache.ibatis.annotations.*;
 
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -17,6 +18,8 @@ public interface ExternalCatalogItemMapper {
             eci.item_type_code,
             eci.item_url,
             eci.year_released,
+            eci.last_seen_at AS last_seen_at,
+            CASE WHEN eci.external_catalog_item_id IS NULL THEN NULL ELSE EXISTS (SELECT 1 FROM external_catalog_load ecl WHERE ecl.external_service_id = eci.external_service_id AND ecl.item_type_code = eci.item_type_code AND (eci.last_seen_at IS NULL OR ecl.last_loaded_at > eci.last_seen_at)) END AS no_longer_listed,
             es.external_service_id AS es_external_service_id,
             es.service_code AS es_service_code,
             es.display_name AS es_display_name,
@@ -133,14 +136,16 @@ public interface ExternalCatalogItemMapper {
                                                item_name,
                                                item_type_code,
                                                item_url,
-                                               year_released)
+                                               year_released,
+                                               last_seen_at)
             VALUES (#{externalServiceId},
                     #{externalItemKey},
                     #{externalUniqueKey},
                     #{itemName},
                     #{itemTypeCode},
                     #{itemUrl},
-                    #{yearReleased})
+                    #{yearReleased},
+                    #{lastSeenAt})
             """)
     @Options(useGeneratedKeys = true, keyColumn = "external_catalog_item_id", keyProperty = "externalCatalogItemId")
     int insert(ExternalCatalogItem externalCatalogItem);
@@ -169,7 +174,8 @@ public interface ExternalCatalogItemMapper {
                                                item_name,
                                                item_type_code,
                                                item_url,
-                                               year_released)
+                                               year_released,
+                                               last_seen_at)
             VALUES (#{externalCatalogItemId},
                     #{externalServiceId},
                     #{externalItemKey},
@@ -177,7 +183,8 @@ public interface ExternalCatalogItemMapper {
                     #{itemName},
                     #{itemTypeCode},
                     #{itemUrl},
-                    #{yearReleased})
+                    #{yearReleased},
+                    #{lastSeenAt})
             ON DUPLICATE KEY UPDATE
                 external_service_id = VALUES(external_service_id),
                 external_item_key = VALUES(external_item_key),
@@ -185,8 +192,42 @@ public interface ExternalCatalogItemMapper {
                 item_name = VALUES(item_name),
                 item_type_code = VALUES(item_type_code),
                 item_url = VALUES(item_url),
-                year_released = VALUES(year_released)
+                year_released = VALUES(year_released),
+                last_seen_at = COALESCE(VALUES(last_seen_at), last_seen_at)
             """)
     @Options(useGeneratedKeys = true, keyColumn = "external_catalog_item_id", keyProperty = "externalCatalogItemId")
     int upsert(ExternalCatalogItem externalCatalogItem);
+
+    /**
+     * Records that a catalog load of a service and item type was read to its end. Rows the load carried hold
+     * the same time in last_seen_at; a row of that service and item type with an earlier time, or none, is no
+     * longer listed. An older load never replaces a newer one.
+     */
+    @Insert("""
+            INSERT INTO external_catalog_load (external_service_id, item_type_code, last_loaded_at)
+            VALUES (#{externalServiceId}, #{itemTypeCode}, #{loadedAt})
+            ON DUPLICATE KEY UPDATE
+                last_loaded_at = GREATEST(last_loaded_at, VALUES(last_loaded_at))
+            """)
+    int recordCatalogLoad(@Param("externalServiceId") Integer externalServiceId,
+                          @Param("itemTypeCode") String itemTypeCode,
+                          @Param("loadedAt") ZonedDateTime loadedAt);
+
+    @Select("""
+            SELECT last_loaded_at
+            FROM external_catalog_load
+            WHERE external_service_id = #{externalServiceId}
+              AND item_type_code = #{itemTypeCode}
+            """)
+    Optional<ZonedDateTime> findLastCatalogLoad(@Param("externalServiceId") Integer externalServiceId,
+                                                @Param("itemTypeCode") String itemTypeCode);
+
+    @Select("""
+            SELECT COUNT(*)
+            FROM external_catalog_item
+            WHERE external_service_id = #{externalServiceId}
+              AND item_type_code = #{itemTypeCode}
+            """)
+    int countByExternalServiceIdAndItemTypeCode(@Param("externalServiceId") Integer externalServiceId,
+                                                @Param("itemTypeCode") String itemTypeCode);
 }
