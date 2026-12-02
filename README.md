@@ -33,6 +33,15 @@ Phase 2 Inventory Read, Search, and Correction workflows add reusable data-layer
 
 Business rules remain in `lego-data-service`; DAOs and mappers stay focused on persistence operations.
 
+## Catalog Items No Longer Listed
+
+`ExternalCatalogItem.noLongerListed` says that the item's service renumbered or removed it. It is computed on
+read and never written: true when a catalog load of the item's service and item type is recorded
+(`external_catalog_load`, written by `ExternalCatalogItemDao.recordCatalogLoad`) and the item's `lastSeenAt` is
+missing or earlier than that load. A catalog load passes its start time as `lastSeenAt` to `upsert`; any other
+writer passes none and the stored value stays. `ItemInventoryExternalCatalogItemDao.replaceSecondary` moves a
+secondary link to another catalog item in one step.
+
 ## BrickLink Inventory Color Policy
 
 The shared `BricklinkInventoryColorPolicy` keeps BrickLink listing-create color semantics consistent across

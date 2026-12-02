@@ -47,6 +47,8 @@ public interface MarketplaceListingMapper {
             eci.item_type_code AS eci_item_type_code,
             eci.item_url AS eci_item_url,
             eci.year_released AS eci_year_released,
+            eci.last_seen_at AS eci_last_seen_at,
+            CASE WHEN eci.external_catalog_item_id IS NULL THEN NULL ELSE EXISTS (SELECT 1 FROM external_catalog_load ecl WHERE ecl.external_service_id = eci.external_service_id AND ecl.item_type_code = eci.item_type_code AND (eci.last_seen_at IS NULL OR ecl.last_loaded_at > eci.last_seen_at)) END AS eci_no_longer_listed,
             es.external_service_id AS eci_es_external_service_id,
             es.service_code AS eci_es_service_code,
             es.display_name AS eci_es_display_name,

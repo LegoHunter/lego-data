@@ -5,6 +5,7 @@ import io.legohunter.data.mybatis.mapper.ExternalCatalogItemMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -76,6 +77,29 @@ public class ExternalCatalogItemDao {
         externalCatalogItemMapper.delete(externalCatalogItemId);
     }
 
+    /**
+     * Records that a catalog load of a service and item type was read to its end. Every row the load carried
+     * must have been written with {@code lastSeenAt} equal to {@code loadedAt}; a row of that service and item
+     * type that was not is from then on {@link ExternalCatalogItem#getNoLongerListed() no longer listed}.
+     */
+    public void recordCatalogLoad(Integer externalServiceId, String itemTypeCode, ZonedDateTime loadedAt) {
+        externalCatalogItemMapper.recordCatalogLoad(externalServiceId, itemTypeCode, loadedAt);
+    }
+
+    /** How many catalog items a service has of an item type, listed or not. */
+    public int countByExternalServiceIdAndItemTypeCode(Integer externalServiceId, String itemTypeCode) {
+        return externalCatalogItemMapper.countByExternalServiceIdAndItemTypeCode(externalServiceId, itemTypeCode);
+    }
+
+    /** Start time of the newest recorded catalog load of a service and item type. */
+    public Optional<ZonedDateTime> findLastCatalogLoad(Integer externalServiceId, String itemTypeCode) {
+        return externalCatalogItemMapper.findLastCatalogLoad(externalServiceId, itemTypeCode);
+    }
+
+    /**
+     * Inserts the item or updates the one with the same identity. {@code lastSeenAt} is written when given
+     * and kept when null, so a writer that is not a catalog load does not erase it.
+     */
     public ExternalCatalogItem upsert(ExternalCatalogItem externalCatalogItem) {
         externalCatalogItemMapper.upsert(externalCatalogItem);
         if (externalCatalogItem.getExternalCatalogItemId() != null) {
