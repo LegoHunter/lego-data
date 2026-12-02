@@ -230,4 +230,18 @@ public interface ExternalCatalogItemMapper {
             """)
     int countByExternalServiceIdAndItemTypeCode(@Param("externalServiceId") Integer externalServiceId,
                                                 @Param("itemTypeCode") String itemTypeCode);
+
+    /** Items of a service and item type that the newest recorded load of that type did not carry. */
+    @Select("""
+            SELECT COUNT(*)
+            FROM external_catalog_item eci
+                     JOIN external_catalog_load ecl
+                          ON ecl.external_service_id = eci.external_service_id
+                              AND ecl.item_type_code = eci.item_type_code
+            WHERE eci.external_service_id = #{externalServiceId}
+              AND eci.item_type_code = #{itemTypeCode}
+              AND (eci.last_seen_at IS NULL OR eci.last_seen_at < ecl.last_loaded_at)
+            """)
+    int countNoLongerListed(@Param("externalServiceId") Integer externalServiceId,
+                            @Param("itemTypeCode") String itemTypeCode);
 }

@@ -461,10 +461,14 @@ class CurrentDaoIntegrationTest {
 
         // No load is recorded yet: nothing is known to be gone.
         assertThat(noLongerListed(ferryId, craneId, neverLoadedId, setId)).containsExactly(false, false, false, false);
+        int goneBefore = externalCatalogItemDao.countNoLongerListed(2, "G");
+        assertThat(goneBefore).isZero();
 
         // The November load is recorded: the row no load ever carried is gone, the two it carried are not.
         externalCatalogItemDao.recordCatalogLoad(2, "G", november);
         assertThat(noLongerListed(ferryId, craneId, neverLoadedId, setId)).containsExactly(false, false, true, false);
+        int goneAfterNovember = externalCatalogItemDao.countNoLongerListed(2, "G");
+        assertThat(goneAfterNovember).isGreaterThanOrEqualTo(1);
 
         // The December load carries the crane and a new number, not the ferry.
         externalCatalogItemDao.upsert(gear("crane", december));
@@ -473,6 +477,9 @@ class CurrentDaoIntegrationTest {
         assertThat(noLongerListed(ferryId, craneId, newNumberId)).containsExactly(false, false, false);
         externalCatalogItemDao.recordCatalogLoad(2, "G", december);
         assertThat(noLongerListed(ferryId, craneId, newNumberId, setId)).containsExactly(true, false, false, false);
+        // The ferry joins the rows that are gone; a type without a recorded load counts none.
+        assertThat(externalCatalogItemDao.countNoLongerListed(2, "G")).isEqualTo(goneAfterNovember + 1);
+        assertThat(externalCatalogItemDao.countNoLongerListed(2, "S")).isZero();
         assertThat(externalCatalogItemDao.findByExternalCatalogItemId(craneId).orElseThrow().getLastSeenAt().toInstant())
                 .isEqualTo(december.toInstant());
 

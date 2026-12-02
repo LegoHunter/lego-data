@@ -91,6 +91,14 @@ public class ExternalCatalogItemDao {
         return externalCatalogItemMapper.countByExternalServiceIdAndItemTypeCode(externalServiceId, itemTypeCode);
     }
 
+    /**
+     * How many catalog items of a service and item type are
+     * {@link ExternalCatalogItem#getNoLongerListed() no longer listed}. Zero when no load of that type is recorded.
+     */
+    public int countNoLongerListed(Integer externalServiceId, String itemTypeCode) {
+        return externalCatalogItemMapper.countNoLongerListed(externalServiceId, itemTypeCode);
+    }
+
     /** Start time of the newest recorded catalog load of a service and item type. */
     public Optional<ZonedDateTime> findLastCatalogLoad(Integer externalServiceId, String itemTypeCode) {
         return externalCatalogItemMapper.findLastCatalogLoad(externalServiceId, itemTypeCode);
