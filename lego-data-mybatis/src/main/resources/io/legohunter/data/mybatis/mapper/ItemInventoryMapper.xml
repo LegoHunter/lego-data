@@ -1,0 +1,29 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.legohunter.data.mybatis.mapper.ItemInventoryMapper">
+    <resultMap type="io.legohunter.data.dto.ItemInventory" id="itemInventoryResultMap">
+        <id     column="item_inventory_id"         property="itemInventoryId"/>
+        <result column="uuid"                      property="uuid"/>
+        <result column="box_number"                property="boxNumber"/>
+        <result column="purchase_price"            property="purchasePrice"/>
+        <result column="description"               property="description"/>
+        <result column="active"                    property="active"/>
+        <result column="for_sale"                  property="forSale"/>
+        <result column="new_or_used"               property="newOrUsed"/>
+        <result column="completeness"              property="completeness"/>
+        <result column="item_condition_id"         property="itemConditionId"/>
+        <result column="box_condition_id"          property="boxConditionId"/>
+        <result column="instructions_condition_id" property="instructionsConditionId"/>
+        <result column="sealed"                    property="sealed"/>
+        <result column="built_once"                property="builtOnce"/>
+        <result column="inventory_state_code"      property="inventoryStateCode"/>
+        <result column="inventory_state_changed_at" property="inventoryStateChangedAt"/>
+        <result column="sale_intent_code"          property="saleIntentCode"/>
+        <result column="sale_intent_updated_at"    property="saleIntentUpdatedAt"/>
+        <result column="sale_intent_note"          property="saleIntentNote"/>
+        <collection property="externalCatalogItems"
+                    resultMap="io.legohunter.data.mybatis.mapper.ItemInventoryExternalCatalogItemMapper.itemInventoryExternalCatalogItemResultMap"
+                    columnPrefix="iieci_"
+                    notNullColumn="item_inventory_id"
+                    javaType="java.util.LinkedHashSet"/>
+    </resultMap>
+</mapper>

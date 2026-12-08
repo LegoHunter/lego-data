@@ -1,0 +1,35 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.legohunter.data.mybatis.mapper.BricklinkMarketplaceListingMapper">
+  <resultMap type="io.legohunter.data.dto.BricklinkMarketplaceListing" id="bricklinkMarketplaceListingResultMap">
+    <result column="marketplace_listing_id"           property="marketplaceListingId"/>
+    <result column="bricklink_inventory_id"           property="bricklinkInventoryId"/>
+    <result column="bricklink_inventory_status_code"  property="bricklinkInventoryStatusCode"/>
+    <result column="bricklink_date_created"           property="bricklinkDateCreated"/>
+    <result column="color_id"                         property="colorId"/>
+    <result column="color_name"                       property="colorName"/>
+    <result column="bind_id"                          property="bindId"/>
+    <result column="bulk"                             property="bulk"/>
+    <result column="is_retain"                        property="isRetain"/>
+    <result column="is_stock_room"                    property="isStockRoom"/>
+    <result column="stock_room_id"                    property="stockRoomId"/>
+    <result column="sale_rate"                        property="saleRate"/>
+    <result column="tier_quantity1"                  property="tierQuantity1"/>
+    <result column="tier_price1"                     property="tierPrice1"/>
+    <result column="tier_quantity2"                  property="tierQuantity2"/>
+    <result column="tier_price2"                     property="tierPrice2"/>
+    <result column="tier_quantity3"                  property="tierQuantity3"/>
+    <result column="tier_price3"                     property="tierPrice3"/>
+    <result column="my_weight"                        property="myWeight"/>
+    <result column="remarks"                          property="remarks"/>
+    <result column="last_remote_quantity"             property="lastRemoteQuantity"/>
+    <result column="environment_code"                  property="environmentCode"/>
+    <result column="system_remarks_hash"               property="systemRemarksHash"/>
+    <result column="last_remote_verified_at"           property="lastRemoteVerifiedAt"/>
+    <result column="last_remote_safety_status_code"    property="lastRemoteSafetyStatusCode"/>
+    <result column="last_remote_safety_message"        property="lastRemoteSafetyMessage"/>
+    <result column="lot_image_md5"                     property="lotImageMd5"/>
+    <result column="lot_image_synced_at"               property="lotImageSyncedAt"/>
+    <result column="extended_description_hash"         property="extendedDescriptionHash"/>
+    <result column="extended_description_synced_at"    property="extendedDescriptionSyncedAt"/>
+  </resultMap>
+</mapper>

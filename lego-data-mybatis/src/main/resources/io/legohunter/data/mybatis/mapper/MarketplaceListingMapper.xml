@@ -1,0 +1,555 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.legohunter.data.mybatis.mapper.MarketplaceListingMapper">
+  <resultMap type="io.legohunter.data.dto.MarketplaceListing" id="marketplaceListingResultMap">
+    <id     column="marketplace_listing_id"      property="marketplaceListingId"/>
+    <result column="item_inventory_id"           property="itemInventoryId"/>
+    <result column="listing_external_service_id" property="listingExternalServiceId"/>
+    <result column="external_catalog_item_id"    property="externalCatalogItemId"/>
+    <result column="external_listing_id"         property="externalListingId"/>
+    <result column="external_listing_url"        property="externalListingUrl"/>
+    <result column="listing_status_code"         property="listingStatusCode"/>
+    <result column="title"                       property="title"/>
+    <result column="description"                 property="description"/>
+    <result column="private_notes"               property="privateNotes"/>
+    <result column="unit_price"                  property="unitPrice"/>
+    <result column="currency_code"               property="currencyCode"/>
+    <result column="fixed_price"                 property="fixedPrice"/>
+    <result column="created_at"                  property="createdAt"/>
+    <result column="updated_at"                  property="updatedAt"/>
+    <result column="published_at"                property="publishedAt"/>
+    <result column="ended_at"                    property="endedAt"/>
+    <result column="last_synchronized_at"        property="lastSynchronizedAt"/>
+    <association property="externalCatalogItem"
+                 resultMap="io.legohunter.data.mybatis.mapper.ExternalCatalogItemMapper.externalCatalogItemResultMap"
+                 columnPrefix="eci_"
+                 notNullColumn="external_catalog_item_id"
+                 javaType="io.legohunter.data.dto.ExternalCatalogItem"/>
+  </resultMap>
+
+  <resultMap type="io.legohunter.data.dto.PricingHydrationGap" id="pricingHydrationGapResultMap">
+    <result column="marketplace_listing_id"     property="marketplaceListingId"/>
+    <result column="external_listing_id"        property="externalListingId"/>
+    <result column="external_catalog_item_id"   property="externalCatalogItemId"/>
+    <result column="external_item_key"          property="externalItemKey"/>
+    <result column="external_unique_key"        property="externalUniqueKey"/>
+    <result column="item_inventory_id"          property="itemInventoryId"/>
+    <result column="item_inventory_uuid"        property="itemInventoryUuid"/>
+    <result column="new_or_used"                property="newOrUsed"/>
+    <result column="completeness"               property="completeness"/>
+  </resultMap>
+
+  <resultMap type="io.legohunter.data.dto.PricingDataQualityGap" id="pricingDataQualityGapResultMap">
+    <result column="marketplace_listing_id"       property="marketplaceListingId"/>
+    <result column="external_listing_id"          property="externalListingId"/>
+    <result column="listing_status_code"          property="listingStatusCode"/>
+    <result column="fixed_price"                  property="fixedPrice"/>
+    <result column="item_inventory_id"            property="itemInventoryId"/>
+    <result column="item_inventory_uuid"          property="itemInventoryUuid"/>
+    <result column="new_or_used"                  property="newOrUsed"/>
+    <result column="completeness"                 property="completeness"/>
+    <result column="box_condition_id"             property="boxConditionId"/>
+    <result column="box_condition_code"           property="boxConditionCode"/>
+    <result column="instructions_condition_id"    property="instructionsConditionId"/>
+    <result column="instructions_condition_code"  property="instructionsConditionCode"/>
+    <result column="external_catalog_item_id"     property="externalCatalogItemId"/>
+    <result column="external_item_key"            property="externalItemKey"/>
+    <result column="item_type_code"               property="itemTypeCode"/>
+    <result column="external_unique_key"          property="externalUniqueKey"/>
+    <result column="latest_crawl_status_code"     property="latestCrawlStatusCode"/>
+    <result column="missing_condition"            property="missingCondition"/>
+    <result column="missing_completeness"         property="missingCompleteness"/>
+    <result column="missing_catalog_item"         property="missingCatalogItem"/>
+    <result column="missing_item_number"          property="missingItemNumber"/>
+    <result column="missing_item_type"            property="missingItemType"/>
+    <result column="missing_internal_item_id"     property="missingInternalItemId"/>
+    <result column="missing_box_grade"            property="missingBoxGrade"/>
+    <result column="missing_instructions_grade"   property="missingInstructionsGrade"/>
+  </resultMap>
+
+  <resultMap type="io.legohunter.data.dto.WantedCatalogItem" id="wantedCatalogItemResultMap">
+    <result column="item_type_code"    property="itemTypeCode"/>
+    <result column="item_number"       property="itemNumber"/>
+    <result column="item_name"         property="itemName"/>
+    <result column="condition_code"    property="conditionCode"/>
+    <result column="completeness_code" property="completenessCode"/>
+    <result column="listing_count"     property="listingCount"/>
+  </resultMap>
+
+  <resultMap type="io.legohunter.data.dto.PricingDataQualitySummary" id="pricingDataQualitySummaryResultMap">
+    <result column="listings_checked"             property="listingsChecked"/>
+    <result column="listings_with_gaps"           property="listingsWithGaps"/>
+    <result column="missing_condition"            property="missingCondition"/>
+    <result column="missing_completeness"         property="missingCompleteness"/>
+    <result column="missing_catalog_item"         property="missingCatalogItem"/>
+    <result column="missing_item_number"          property="missingItemNumber"/>
+    <result column="missing_item_type"            property="missingItemType"/>
+    <result column="missing_internal_item_id"     property="missingInternalItemId"/>
+    <result column="missing_box_grade"            property="missingBoxGrade"/>
+    <result column="missing_instructions_grade"   property="missingInstructionsGrade"/>
+  </resultMap>
+
+  <sql id="marketplaceListingColumns">
+    ml.marketplace_listing_id,
+    ml.item_inventory_id,
+    ml.listing_external_service_id,
+    ml.external_catalog_item_id,
+    ml.external_listing_id,
+    ml.external_listing_url,
+    ml.listing_status_code,
+    ml.title,
+    ml.description,
+    ml.private_notes,
+    ml.unit_price,
+    ml.currency_code,
+    ml.fixed_price,
+    ml.created_at,
+    ml.updated_at,
+    ml.published_at,
+    ml.ended_at,
+    ml.last_synchronized_at,
+    eci.external_catalog_item_id AS eci_external_catalog_item_id,
+    eci.external_service_id AS eci_external_service_id,
+    eci.external_item_key AS eci_external_item_key,
+    eci.external_unique_key AS eci_external_unique_key,
+    eci.item_name AS eci_item_name,
+    eci.item_type_code AS eci_item_type_code,
+    eci.item_url AS eci_item_url,
+    eci.year_released AS eci_year_released,
+    eci.last_seen_at AS eci_last_seen_at,
+    CASE WHEN eci.external_catalog_item_id IS NULL THEN NULL ELSE EXISTS (SELECT 1 FROM external_catalog_load ecl WHERE ecl.external_service_id = eci.external_service_id AND ecl.item_type_code = eci.item_type_code AND (eci.last_seen_at IS NULL OR ecl.last_loaded_at > eci.last_seen_at)) END AS eci_no_longer_listed,
+    es.external_service_id AS eci_es_external_service_id,
+    es.service_code AS eci_es_service_code,
+    es.display_name AS eci_es_display_name,
+    es.service_url AS eci_es_service_url,
+    es.external_service_type_id AS eci_es_external_service_type_id,
+    est.external_service_type_id AS eci_es_est_external_service_type_id,
+    est.external_service_type_name AS eci_es_est_external_service_type_name,
+    est.external_service_type_description AS eci_es_est_external_service_type_description
+  </sql>
+
+  <sql id="marketplaceListingFromClause">
+    FROM marketplace_listing ml
+    LEFT JOIN external_catalog_item eci
+      ON eci.external_catalog_item_id = ml.external_catalog_item_id
+    LEFT JOIN external_service es
+      ON es.external_service_id = eci.external_service_id
+    LEFT JOIN external_service_type est
+      ON est.external_service_type_id = es.external_service_type_id
+  </sql>
+
+  <!--
+    The listing's catalog item is a BrickLink catalog item. Everything below prices against BrickLink
+    and is keyed by the BrickLink item type and number, so a listing whose catalog item belongs to
+    another catalog (a LEGO wooden toys entry, for one) is left out: its key means something else.
+  -->
+  <sql id="catalogItemIsBricklink">
+    eci.external_service_id IN (
+      SELECT bl.external_service_id
+      FROM external_service bl
+      WHERE bl.service_code = 'BRICKLINK'
+    )
+  </sql>
+
+  <!--
+    Inventory the Pricing Plane can price: a recognised condition (N/NEW/U/USED, the same values
+    the crawl accepts) and a completeness. Shared by crawl scheduling and the decision candidate
+    queries so a listing is crawled only when a decision could use the result.
+  -->
+  <sql id="priceableInventoryConditionPresent">
+    <include refid="normalizedItemConditionCode">
+      <property name="value" value="ii.new_or_used"/>
+    </include> IS NOT NULL
+    AND ii.completeness IS NOT NULL
+    AND TRIM(ii.completeness) &lt;&gt; ''
+  </sql>
+
+  <sql id="normalizedItemConditionCode">
+    CASE UPPER(TRIM(${value}))
+      WHEN 'NEW' THEN 'N'
+      WHEN 'N' THEN 'N'
+      WHEN 'USED' THEN 'U'
+      WHEN 'U' THEN 'U'
+      ELSE NULL
+    END
+  </sql>
+
+  <sql id="normalizedCompletenessCode">
+    CASE UPPER(TRIM(${value}))
+      WHEN 'SEALED' THEN 'S'
+      WHEN 'S' THEN 'S'
+      WHEN 'COMPLETE' THEN 'C'
+      WHEN 'C' THEN 'C'
+      WHEN 'INCOMPLETE' THEN 'X'
+      WHEN 'I' THEN 'X'
+      WHEN 'X' THEN 'X'
+      ELSE UPPER(TRIM(${value}))
+    END
+  </sql>
+
+  <!--
+    The shared market snapshots (marketplace_pricing, HOMELAB-32) for the listing's catalog item and
+    New/Used condition. One snapshot holds every sub-condition; the decision filters the comparables.
+    The canonical item is the BrickLink item type + number.
+  -->
+  <sql id="marketSnapshotMatchesListing">
+    ms.marketplace_code = 'BRICKLINK'
+    AND ms.query_condition_code = <include refid="normalizedItemConditionCode">
+      <property name="value" value="ii.new_or_used"/>
+    </include>
+    AND ms.canonical_item_id = (
+      SELECT ci.canonical_item_id
+      FROM ${marketplacePricingSchema}.canonical_item ci
+      WHERE ci.item_type_code = eci.item_type_code
+        AND ci.item_number = eci.external_item_key
+        AND <include refid="catalogItemIsBricklink"/>
+    )
+  </sql>
+
+  <sql id="latestMatchingPricingSnapshotId">
+    SELECT ms.market_snapshot_id
+    FROM ${marketplacePricingSchema}.market_snapshot ms
+    WHERE <include refid="marketSnapshotMatchesListing"/>
+    ORDER BY ms.captured_at DESC,
+             ms.market_snapshot_id DESC
+    LIMIT 1
+  </sql>
+
+  <sql id="matchingPricingSnapshotExists">
+    EXISTS (
+      SELECT 1
+      FROM ${marketplacePricingSchema}.market_snapshot ms
+      WHERE <include refid="marketSnapshotMatchesListing"/>
+    )
+  </sql>
+
+  <sql id="latestPricingDecisionJoin">
+    JOIN (
+      SELECT marketplace_listing_id,
+             MAX(pricing_decision_id) AS pricing_decision_id
+      FROM pricing_decision
+      GROUP BY marketplace_listing_id
+    ) latest
+      ON latest.pricing_decision_id = latest_pd.pricing_decision_id
+  </sql>
+
+  <sql id="latestPricingDecisionExists">
+    EXISTS (
+      SELECT 1
+      FROM pricing_decision latest_pd
+      <include refid="latestPricingDecisionJoin"/>
+      WHERE latest_pd.marketplace_listing_id = ml.marketplace_listing_id
+    )
+  </sql>
+
+  <sql id="fixedPriceNotAlreadyDecided">
+    COALESCE(ml.fixed_price, FALSE) = TRUE
+    AND NOT EXISTS (
+      SELECT 1
+      FROM pricing_decision latest_pd
+      <include refid="latestPricingDecisionJoin"/>
+      WHERE latest_pd.marketplace_listing_id = ml.marketplace_listing_id
+        AND latest_pd.decision_status_code = 'SKIPPED'
+        AND latest_pd.reason_code = 'FIXED_PRICE_OVERRIDE'
+        AND (
+          latest_pd.final_price = ml.unit_price
+          OR (
+            latest_pd.final_price IS NULL
+            AND ml.unit_price IS NULL
+          )
+        )
+    )
+  </sql>
+
+  <sql id="notAlreadyDecidedForLatestMatchingSnapshot">
+    NOT EXISTS (
+      SELECT 1
+      FROM pricing_decision latest_pd
+      <include refid="latestPricingDecisionJoin"/>
+      WHERE latest_pd.marketplace_listing_id = ml.marketplace_listing_id
+        AND latest_pd.market_snapshot_id = (
+          <include refid="latestMatchingPricingSnapshotId"/>
+        )
+    )
+  </sql>
+
+  <select id="findPricingDecisionCandidatesByListingExternalServiceIdAndListingStatusCode"
+          resultMap="marketplaceListingResultMap">
+    SELECT <include refid="marketplaceListingColumns"/>
+    <include refid="marketplaceListingFromClause"/>
+    JOIN item_inventory ii
+      ON ii.item_inventory_id = ml.item_inventory_id
+    WHERE ml.listing_external_service_id = #{listingExternalServiceId}
+      AND ml.listing_status_code = #{listingStatusCode}
+      AND ml.external_catalog_item_id IS NOT NULL
+      AND <include refid="catalogItemIsBricklink"/>
+      AND (
+        (
+          <include refid="fixedPriceNotAlreadyDecided"/>
+        )
+        OR (
+          COALESCE(ml.fixed_price, FALSE) &lt;&gt; TRUE
+          AND
+          <include refid="priceableInventoryConditionPresent"/>
+          AND (
+            NOT <include refid="latestPricingDecisionExists"/>
+            OR (
+              (
+                <include refid="latestMatchingPricingSnapshotId"/>
+              ) IS NOT NULL
+              AND <include refid="notAlreadyDecidedForLatestMatchingSnapshot"/>
+            )
+          )
+        )
+      )
+    ORDER BY ml.marketplace_listing_id
+    LIMIT #{limit}
+  </select>
+
+  <select id="findPricingDecisionCandidatesByListingExternalServiceIdAndListingStatusCodes"
+          resultMap="marketplaceListingResultMap">
+    SELECT <include refid="marketplaceListingColumns"/>
+    <include refid="marketplaceListingFromClause"/>
+    JOIN item_inventory ii
+      ON ii.item_inventory_id = ml.item_inventory_id
+    WHERE ml.listing_external_service_id = #{listingExternalServiceId}
+      AND ml.listing_status_code IN
+      <foreach item="listingStatusCode" collection="listingStatusCodes" open="(" separator="," close=")">
+        #{listingStatusCode}
+      </foreach>
+      AND ml.external_catalog_item_id IS NOT NULL
+      AND <include refid="catalogItemIsBricklink"/>
+      AND (
+        (
+          <include refid="fixedPriceNotAlreadyDecided"/>
+        )
+        OR (
+          COALESCE(ml.fixed_price, FALSE) &lt;&gt; TRUE
+          AND
+          <include refid="priceableInventoryConditionPresent"/>
+          AND (
+            NOT <include refid="latestPricingDecisionExists"/>
+            OR (
+              (
+                <include refid="latestMatchingPricingSnapshotId"/>
+              ) IS NOT NULL
+              AND <include refid="notAlreadyDecidedForLatestMatchingSnapshot"/>
+            )
+          )
+        )
+      )
+    ORDER BY ml.marketplace_listing_id
+    LIMIT #{limit}
+  </select>
+
+  <select id="findPricingDecisionCandidatesWithCurrentSnapshotByListingExternalServiceIdAndListingStatusCode"
+          resultMap="marketplaceListingResultMap">
+    SELECT <include refid="marketplaceListingColumns"/>
+    <include refid="marketplaceListingFromClause"/>
+    JOIN item_inventory ii
+      ON ii.item_inventory_id = ml.item_inventory_id
+    WHERE ml.listing_external_service_id = #{listingExternalServiceId}
+      AND ml.listing_status_code = #{listingStatusCode}
+      AND ml.external_catalog_item_id IS NOT NULL
+      AND <include refid="catalogItemIsBricklink"/>
+      AND (
+        (
+          <include refid="fixedPriceNotAlreadyDecided"/>
+        )
+        OR (
+          COALESCE(ml.fixed_price, FALSE) &lt;&gt; TRUE
+          AND
+          <include refid="priceableInventoryConditionPresent"/>
+          AND <include refid="matchingPricingSnapshotExists"/>
+          AND <include refid="notAlreadyDecidedForLatestMatchingSnapshot"/>
+        )
+      )
+    ORDER BY ml.marketplace_listing_id
+    LIMIT #{limit}
+  </select>
+
+  <select id="findPricingDecisionCandidatesWithCurrentSnapshotByListingExternalServiceIdAndListingStatusCodes"
+          resultMap="marketplaceListingResultMap">
+    SELECT <include refid="marketplaceListingColumns"/>
+    <include refid="marketplaceListingFromClause"/>
+    JOIN item_inventory ii
+      ON ii.item_inventory_id = ml.item_inventory_id
+    WHERE ml.listing_external_service_id = #{listingExternalServiceId}
+      AND ml.listing_status_code IN
+      <foreach item="listingStatusCode" collection="listingStatusCodes" open="(" separator="," close=")">
+        #{listingStatusCode}
+      </foreach>
+      AND ml.external_catalog_item_id IS NOT NULL
+      AND <include refid="catalogItemIsBricklink"/>
+      AND (
+        (
+          <include refid="fixedPriceNotAlreadyDecided"/>
+        )
+        OR (
+          COALESCE(ml.fixed_price, FALSE) &lt;&gt; TRUE
+          AND
+          <include refid="priceableInventoryConditionPresent"/>
+          AND <include refid="matchingPricingSnapshotExists"/>
+          AND <include refid="notAlreadyDecidedForLatestMatchingSnapshot"/>
+        )
+      )
+    ORDER BY ml.marketplace_listing_id
+    LIMIT #{limit}
+  </select>
+
+
+  <!--
+    One row per listing in the requested statuses, with a 0/1 flag per Pricing Plane data gap.
+    Box and instructions grades are checked for used items only: new items are priced without
+    them; a NULL grade id is a gap. MS (missing) and NA
+    (not applicable) are recorded grades, not gaps.
+    A catalog item of another catalog than BrickLink counts as no catalog item: the listing is
+    reported with missing_catalog_item, and its catalog columns are empty.
+  -->
+  <!--
+    What this environment is pricing, for its want list in marketplace_pricing (HOMELAB-32): the same
+    listings the decision prices (priceable status, catalog item, recognised condition and completeness),
+    grouped by catalog item, canonical condition and canonical completeness.
+  -->
+  <select id="findWantedCatalogItemsByListingExternalServiceIdAndListingStatusCodes"
+          resultMap="wantedCatalogItemResultMap">
+    SELECT eci.item_type_code,
+           eci.external_item_key AS item_number,
+           MAX(eci.item_name) AS item_name,
+           <include refid="normalizedItemConditionCode">
+             <property name="value" value="ii.new_or_used"/>
+           </include> AS condition_code,
+           <include refid="normalizedCompletenessCode">
+             <property name="value" value="ii.completeness"/>
+           </include> AS completeness_code,
+           COUNT(*) AS listing_count
+    FROM marketplace_listing ml
+    JOIN item_inventory ii
+      ON ii.item_inventory_id = ml.item_inventory_id
+    JOIN external_catalog_item eci
+      ON eci.external_catalog_item_id = ml.external_catalog_item_id
+    WHERE ml.listing_external_service_id = #{listingExternalServiceId}
+      AND ml.listing_status_code IN
+      <foreach item="listingStatusCode" collection="listingStatusCodes" open="(" separator="," close=")">
+        #{listingStatusCode}
+      </foreach>
+      AND <include refid="priceableInventoryConditionPresent"/>
+      AND <include refid="catalogItemIsBricklink"/>
+      AND TRIM(COALESCE(eci.external_item_key, '')) &lt;&gt; ''
+      AND TRIM(COALESCE(eci.item_type_code, '')) &lt;&gt; ''
+    GROUP BY eci.item_type_code,
+             eci.external_item_key,
+             <include refid="normalizedItemConditionCode">
+               <property name="value" value="ii.new_or_used"/>
+             </include>,
+             <include refid="normalizedCompletenessCode">
+               <property name="value" value="ii.completeness"/>
+             </include>
+    ORDER BY eci.item_type_code, eci.external_item_key, condition_code, completeness_code
+  </select>
+
+  <sql id="pricingDataQualityRows">
+    SELECT ml.marketplace_listing_id,
+           ml.external_listing_id,
+           ml.listing_status_code,
+           ml.fixed_price,
+           ii.item_inventory_id,
+           ii.uuid AS item_inventory_uuid,
+           ii.new_or_used,
+           ii.completeness,
+           ii.box_condition_id,
+           bc.condition_code AS box_condition_code,
+           ii.instructions_condition_id,
+           ic.condition_code AS instructions_condition_code,
+           eci.external_catalog_item_id,
+           eci.external_item_key,
+           eci.item_type_code,
+           eci.external_unique_key,
+           (
+             SELECT CASE WHEN ct.consecutive_failure_count &gt; 0 THEN 'FAILING' ELSE ct.target_status_code END
+             FROM ${marketplacePricingSchema}.crawl_target ct
+             JOIN ${marketplacePricingSchema}.canonical_item ci
+               ON ci.canonical_item_id = ct.canonical_item_id
+             WHERE ct.marketplace_code = 'BRICKLINK'
+               AND ci.item_type_code = eci.item_type_code
+               AND ci.item_number = eci.external_item_key
+               AND ct.query_condition_code = <include refid="normalizedItemConditionCode"><property name="value" value="ii.new_or_used"/></include>
+           ) AS latest_crawl_status_code,
+           CASE WHEN <include refid="normalizedItemConditionCode"><property name="value" value="ii.new_or_used"/></include> IS NULL
+                THEN 1 ELSE 0 END AS missing_condition,
+           CASE WHEN ii.completeness IS NULL OR TRIM(ii.completeness) = ''
+                THEN 1 ELSE 0 END AS missing_completeness,
+           CASE WHEN eci.external_catalog_item_id IS NULL
+                THEN 1 ELSE 0 END AS missing_catalog_item,
+           CASE WHEN eci.external_catalog_item_id IS NOT NULL AND TRIM(COALESCE(eci.external_item_key, '')) = ''
+                THEN 1 ELSE 0 END AS missing_item_number,
+           CASE WHEN eci.external_catalog_item_id IS NOT NULL AND TRIM(COALESCE(eci.item_type_code, '')) = ''
+                THEN 1 ELSE 0 END AS missing_item_type,
+           CASE WHEN eci.external_catalog_item_id IS NOT NULL
+                     AND TRIM(COALESCE(eci.external_unique_key, '')) = ''
+                     AND NOT EXISTS (
+                       SELECT 1
+                       FROM ${marketplacePricingSchema}.marketplace_item mi
+                       JOIN ${marketplacePricingSchema}.canonical_item ci
+                         ON ci.canonical_item_id = mi.canonical_item_id
+                       WHERE mi.marketplace_code = 'BRICKLINK'
+                         AND ci.item_type_code = eci.item_type_code
+                         AND ci.item_number = eci.external_item_key
+                         AND TRIM(COALESCE(mi.marketplace_unique_key, '')) &lt;&gt; ''
+                     )
+                THEN 1 ELSE 0 END AS missing_internal_item_id,
+           CASE WHEN <include refid="normalizedItemConditionCode"><property name="value" value="ii.new_or_used"/></include> = 'U'
+                     AND bc.condition_id IS NULL
+                THEN 1 ELSE 0 END AS missing_box_grade,
+           CASE WHEN <include refid="normalizedItemConditionCode"><property name="value" value="ii.new_or_used"/></include> = 'U'
+                     AND ic.condition_id IS NULL
+                THEN 1 ELSE 0 END AS missing_instructions_grade
+    FROM marketplace_listing ml
+    JOIN item_inventory ii
+      ON ii.item_inventory_id = ml.item_inventory_id
+    LEFT JOIN external_catalog_item eci
+      ON eci.external_catalog_item_id = ml.external_catalog_item_id
+      AND <include refid="catalogItemIsBricklink"/>
+    LEFT JOIN `condition` bc
+      ON bc.condition_id = ii.box_condition_id
+    LEFT JOIN `condition` ic
+      ON ic.condition_id = ii.instructions_condition_id
+    WHERE ml.listing_external_service_id = #{listingExternalServiceId}
+      AND ml.listing_status_code IN
+      <foreach item="listingStatusCode" collection="listingStatusCodes" open="(" separator="," close=")">
+        #{listingStatusCode}
+      </foreach>
+  </sql>
+
+  <sql id="pricingDataQualityGapCount">
+    (q.missing_condition + q.missing_completeness + q.missing_catalog_item + q.missing_item_number
+     + q.missing_item_type + q.missing_internal_item_id + q.missing_box_grade + q.missing_instructions_grade)
+  </sql>
+
+  <select id="findPricingDataQualityGapsByListingExternalServiceIdAndListingStatusCodes"
+          resultMap="pricingDataQualityGapResultMap">
+    SELECT q.*
+    FROM (
+      <include refid="pricingDataQualityRows"/>
+    ) q
+    WHERE <include refid="pricingDataQualityGapCount"/> &gt; 0
+    ORDER BY q.marketplace_listing_id
+    LIMIT #{limit}
+  </select>
+
+  <select id="summarizePricingDataQualityByListingExternalServiceIdAndListingStatusCodes"
+          resultMap="pricingDataQualitySummaryResultMap">
+    SELECT COUNT(*) AS listings_checked,
+           COALESCE(SUM(CASE WHEN <include refid="pricingDataQualityGapCount"/> &gt; 0 THEN 1 ELSE 0 END), 0) AS listings_with_gaps,
+           COALESCE(SUM(q.missing_condition), 0) AS missing_condition,
+           COALESCE(SUM(q.missing_completeness), 0) AS missing_completeness,
+           COALESCE(SUM(q.missing_catalog_item), 0) AS missing_catalog_item,
+           COALESCE(SUM(q.missing_item_number), 0) AS missing_item_number,
+           COALESCE(SUM(q.missing_item_type), 0) AS missing_item_type,
+           COALESCE(SUM(q.missing_internal_item_id), 0) AS missing_internal_item_id,
+           COALESCE(SUM(q.missing_box_grade), 0) AS missing_box_grade,
+           COALESCE(SUM(q.missing_instructions_grade), 0) AS missing_instructions_grade
+    FROM (
+      <include refid="pricingDataQualityRows"/>
+    ) q
+  </select>
+</mapper>
