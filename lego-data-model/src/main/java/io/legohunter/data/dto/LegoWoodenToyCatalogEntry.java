@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * A wooden toys catalog entry as a search returns it: enough to tell one entry from another and to name
  * it when an owned item is recorded against it.
@@ -32,4 +34,10 @@ public class LegoWoodenToyCatalogEntry {
     private String seriesText;
     /** How many pictures the entry has. The pictures themselves are not part of a search result. */
     private Integer imageCount;
+    /**
+     * The BrickLink items offered for the entry: pairs the owner has confirmed first, then what the number
+     * rule suggests. Not read by the search itself: null unless the caller filled it from
+     * {@code LegoWoodenToyBricklinkPairDao.findCandidates}.
+     */
+    private List<LegoWoodenToyBricklinkCandidate> bricklinkCandidates;
 }

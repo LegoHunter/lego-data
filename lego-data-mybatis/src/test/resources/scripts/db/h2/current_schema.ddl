@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS lego_wooden_toy_bricklink_pair;
 DROP TABLE IF EXISTS lego_wooden_toy_catalog_item_image;
 DROP TABLE IF EXISTS lego_wooden_toy_catalog_item;
 DROP TABLE IF EXISTS marketplace_order_transaction_link;
@@ -199,6 +200,20 @@ CREATE TABLE lego_wooden_toy_catalog_item_image (
     source_note VARCHAR(500),
     created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     CONSTRAINT uq_lego_wooden_toy_catalog_item_image_sha256 UNIQUE (external_catalog_item_id, sha256)
+);
+
+-- Owner-confirmed pairs of a wooden toys entry and a BrickLink item (deployer changeset 2.16.0).
+CREATE TABLE lego_wooden_toy_bricklink_pair (
+    lego_wooden_toy_bricklink_pair_id INT AUTO_INCREMENT PRIMARY KEY,
+    wooden_toy_catalog_item_id INT NOT NULL,
+    bricklink_catalog_item_id INT NOT NULL,
+    note VARCHAR(500),
+    confirmed_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    CONSTRAINT uq_lego_wooden_toy_bricklink_pair UNIQUE (wooden_toy_catalog_item_id, bricklink_catalog_item_id),
+    CONSTRAINT fk_lego_wooden_toy_bricklink_pair_wooden_toy FOREIGN KEY (wooden_toy_catalog_item_id)
+        REFERENCES lego_wooden_toy_catalog_item (external_catalog_item_id),
+    CONSTRAINT fk_lego_wooden_toy_bricklink_pair_bricklink_item FOREIGN KEY (bricklink_catalog_item_id)
+        REFERENCES external_catalog_item (external_catalog_item_id)
 );
 
 CREATE TABLE external_catalog_item_category (
