@@ -17,6 +17,7 @@ DROP TABLE IF EXISTS ebay_listing_item_specific;
 DROP TABLE IF EXISTS ebay_marketplace_listing;
 DROP TABLE IF EXISTS bricklink_marketplace_listing;
 DROP TABLE IF EXISTS marketplace_listing;
+DROP TABLE IF EXISTS item_inventory_legacy_reference;
 DROP TABLE IF EXISTS item_inventory_seed_source;
 DROP TABLE IF EXISTS item_inventory_external_catalog_item;
 DROP TABLE IF EXISTS external_catalog_item_category;
@@ -228,8 +229,10 @@ CREATE TABLE item_inventory (
     item_inventory_id INT AUTO_INCREMENT PRIMARY KEY,
     uuid VARCHAR(64) UNIQUE,
     box_number INT,
+    box_index INT,
     purchase_price DECIMAL(9,2),
     description VARCHAR(2048),
+    internal_notes VARCHAR(2048),
     active BOOLEAN,
     for_sale BOOLEAN,
     new_or_used VARCHAR(32),
@@ -268,6 +271,25 @@ CREATE TABLE item_inventory_seed_source (
 );
 
 CREATE INDEX idx_item_inventory_seed_source_run ON item_inventory_seed_source (seed_run_id);
+
+-- The trace from a migrated item to the legacy row it was made from. The migration fills exactly one of
+-- legacy_bl_inventory_id and legacy_item_transaction_id; that rule is the tool's, not a constraint (MySQL
+-- Workbench cannot model a CHECK).
+CREATE TABLE item_inventory_legacy_reference (
+    item_inventory_id INT NOT NULL PRIMARY KEY,
+    legacy_bl_inventory_id INT,
+    legacy_item_transaction_id INT,
+    unit_number SMALLINT NOT NULL DEFAULT 1,
+    legacy_uuid CHAR(32),
+    legacy_bricklink_lot_id BIGINT,
+    CONSTRAINT uq_item_inventory_legacy_reference_lot_row_unit UNIQUE (legacy_bl_inventory_id, unit_number),
+    CONSTRAINT uq_item_inventory_legacy_reference_line_unit UNIQUE (legacy_item_transaction_id, unit_number)
+);
+
+CREATE INDEX idx_item_inventory_legacy_reference_uuid ON item_inventory_legacy_reference (legacy_uuid, unit_number);
+CREATE INDEX idx_item_inventory_legacy_reference_bricklink_lot ON item_inventory_legacy_reference (legacy_bricklink_lot_id);
+
+CREATE INDEX idx_item_inventory_box_place ON item_inventory (box_number, box_index);
 
 CREATE TABLE marketplace_listing (
     marketplace_listing_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -834,6 +856,11 @@ ALTER TABLE item_inventory_external_catalog_item
 
 ALTER TABLE item_inventory_seed_source
     ADD CONSTRAINT fk_item_inventory_seed_source_item_inventory
+    FOREIGN KEY (item_inventory_id) REFERENCES item_inventory (item_inventory_id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+ALTER TABLE item_inventory_legacy_reference
+    ADD CONSTRAINT fk_item_inventory_legacy_reference_item_inventory
     FOREIGN KEY (item_inventory_id) REFERENCES item_inventory (item_inventory_id)
     ON DELETE RESTRICT ON UPDATE RESTRICT;
 

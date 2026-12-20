@@ -1,0 +1,11 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.legohunter.data.mybatis.mapper.ItemInventoryLegacyReferenceMapper">
+  <resultMap type="io.legohunter.data.dto.ItemInventoryLegacyReference" id="itemInventoryLegacyReferenceResultMap">
+    <id     column="item_inventory_id"          property="itemInventoryId"/>
+    <result column="legacy_bl_inventory_id"     property="legacyBlInventoryId"/>
+    <result column="legacy_item_transaction_id" property="legacyItemTransactionId"/>
+    <result column="unit_number"                property="unitNumber"/>
+    <result column="legacy_uuid"                property="legacyUuid"/>
+    <result column="legacy_bricklink_lot_id"    property="legacyBricklinkLotId"/>
+  </resultMap>
+</mapper>

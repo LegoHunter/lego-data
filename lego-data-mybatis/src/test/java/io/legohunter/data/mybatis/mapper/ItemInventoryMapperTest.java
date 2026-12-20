@@ -97,6 +97,72 @@ class ItemInventoryMapperTest extends MapperTestSupport {
     }
 
     @Test
+    void boxIndexAndInternalNotesAreStoredReadAndKeptByEveryWrite() {
+        // HOMELAB-216: both are optional, and no write of an item that was read first may lose them.
+        seedDefaultCondition();
+        ItemInventory without = itemInventory("uuid-no-box-place");
+        itemInventoryMapper.insert(without);
+        assertThat(itemInventoryMapper.findByUuid("uuid-no-box-place"))
+                .hasValueSatisfying(found -> {
+                    assertThat(found.getBoxIndex()).isNull();
+                    assertThat(found.getInternalNotes()).isNull();
+                });
+
+        ItemInventory itemInventory = itemInventory("uuid-box-place");
+        itemInventory.setBoxIndex(17);
+        itemInventory.setInternalNotes("Bought with the red engine");
+        itemInventoryMapper.insert(itemInventory);
+
+        ItemInventory read = itemInventoryMapper.findByUuid("uuid-box-place").orElseThrow();
+        assertThat(read.getBoxNumber()).isEqualTo(1);
+        assertThat(read.getBoxIndex()).isEqualTo(17);
+        assertThat(read.getInternalNotes()).isEqualTo("Bought with the red engine");
+        assertThat(read.getDescription()).isEqualTo("Inventory uuid-box-place");
+
+        // Read, change something else, write: the way both services update an item.
+        read.setDescription("Changed description");
+        assertThat(itemInventoryMapper.update(read)).isOne();
+        ItemInventory afterUpdate = itemInventoryMapper.findByUuid("uuid-box-place").orElseThrow();
+        assertThat(afterUpdate.getBoxIndex()).isEqualTo(17);
+        assertThat(afterUpdate.getInternalNotes()).isEqualTo("Bought with the red engine");
+
+        afterUpdate.setSealed(true);
+        itemInventoryMapper.upsert(afterUpdate);
+        ItemInventory afterUpsert = itemInventoryMapper.findByUuid("uuid-box-place").orElseThrow();
+        assertThat(afterUpsert.getBoxIndex()).isEqualTo(17);
+        assertThat(afterUpsert.getInternalNotes()).isEqualTo("Bought with the red engine");
+
+        // The state and sale intent updates name their own columns only.
+        itemInventoryMapper.updateInventoryState(afterUpsert.getItemInventoryId(), "SOLD", null);
+        itemInventoryMapper.updateSaleIntent(afterUpsert.getItemInventoryId(), "KEEP", null, "Personal collection");
+        ItemInventory afterStateChanges = itemInventoryMapper.findByItemInventoryId(afterUpsert.getItemInventoryId()).orElseThrow();
+        assertThat(afterStateChanges.getBoxIndex()).isEqualTo(17);
+        assertThat(afterStateChanges.getInternalNotes()).isEqualTo("Bought with the red engine");
+
+        // Both can be changed and cleared.
+        afterStateChanges.setBoxIndex(3);
+        afterStateChanges.setInternalNotes(null);
+        itemInventoryMapper.update(afterStateChanges);
+        assertThat(itemInventoryMapper.findByUuid("uuid-box-place"))
+                .hasValueSatisfying(found -> {
+                    assertThat(found.getBoxIndex()).isEqualTo(3);
+                    assertThat(found.getInternalNotes()).isNull();
+                });
+
+        // A new item written through upsert, with an id of its own, carries them too.
+        ItemInventory withId = itemInventory("uuid-box-place-upsert");
+        withId.setItemInventoryId(4321);
+        withId.setBoxIndex(9);
+        withId.setInternalNotes("x".repeat(2048));
+        itemInventoryMapper.upsert(withId);
+        assertThat(itemInventoryMapper.findByItemInventoryId(4321))
+                .hasValueSatisfying(found -> {
+                    assertThat(found.getBoxIndex()).isEqualTo(9);
+                    assertThat(found.getInternalNotes()).hasSize(2048);
+                });
+    }
+
+    @Test
     void searchFiltersByInventoryCatalogConditionAndTransactionFields() {
         seedDefaultCondition();
         insertTransactionType();
