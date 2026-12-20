@@ -54,6 +54,7 @@ abstract class MapperTestSupport {
     @Autowired ItemInventoryMapper itemInventoryMapper;
     @Autowired ItemInventoryPhotoMapper itemInventoryPhotoMapper;
     @Autowired ItemInventorySeedSourceMapper itemInventorySeedSourceMapper;
+    @Autowired ItemInventoryLegacyReferenceMapper itemInventoryLegacyReferenceMapper;
     @Autowired ItemInventorySaleIntentMapper itemInventorySaleIntentMapper;
     @Autowired ItemInventoryStateMapper itemInventoryStateMapper;
     @Autowired MarketplaceListingMapper marketplaceListingMapper;

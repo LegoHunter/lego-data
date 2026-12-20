@@ -11,8 +11,15 @@ public class ItemInventory {
     private Integer itemInventoryId;
     private String uuid;
     private Integer boxNumber;
+    /**
+     * The item's place in its storage box. With {@link #boxNumber} it is the key of the item's row in the
+     * box index ({@code inventory_index}). Null when the item has no place there.
+     */
+    private Integer boxIndex;
     private BigDecimal purchasePrice;
     private String description;
+    /** The owner's internal notes. Never shown to a buyer: text for buyers is built from {@link #description}. */
+    private String internalNotes;
     private Boolean active;
     private Boolean forSale;
     private String newOrUsed;

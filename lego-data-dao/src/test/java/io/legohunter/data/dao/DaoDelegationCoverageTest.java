@@ -4,6 +4,7 @@ import io.legohunter.data.dto.Carrier;
 import io.legohunter.data.dto.Condition;
 import io.legohunter.data.dto.CostType;
 import io.legohunter.data.dto.InventoryIndex;
+import io.legohunter.data.dto.ItemInventoryLegacyReference;
 import io.legohunter.data.dto.ItemInventorySeedSource;
 import io.legohunter.data.dto.MarketplaceListing;
 import io.legohunter.data.dto.MarketplaceListingSyncRequest;
@@ -23,6 +24,7 @@ import io.legohunter.data.mybatis.mapper.CarrierMapper;
 import io.legohunter.data.mybatis.mapper.ConditionMapper;
 import io.legohunter.data.mybatis.mapper.CostTypeMapper;
 import io.legohunter.data.mybatis.mapper.InventoryIndexMapper;
+import io.legohunter.data.mybatis.mapper.ItemInventoryLegacyReferenceMapper;
 import io.legohunter.data.mybatis.mapper.ItemInventorySeedSourceMapper;
 import io.legohunter.data.mybatis.mapper.MarketplaceListingMapper;
 import io.legohunter.data.mybatis.mapper.MarketplaceListingSyncRequestMapper;
@@ -366,6 +368,37 @@ class DaoDelegationCoverageTest {
                 .isEmpty();
         assertThat(dao.findClaimableByStatusCodeAndSyncRequestTypeCodes("PENDING", Set.of(), dueAt, 5))
                 .isEmpty();
+    }
+
+    @Test
+    void itemInventoryLegacyReferenceDaoDelegatesAllOperations() {
+        ItemInventoryLegacyReferenceMapper mapper = mock(ItemInventoryLegacyReferenceMapper.class);
+        ItemInventoryLegacyReferenceDao dao = new ItemInventoryLegacyReferenceDao(mapper);
+        String legacyUuid = "0123456789abcdef0123456789abcdef";
+        ItemInventoryLegacyReference reference = ItemInventoryLegacyReference.builder()
+                .itemInventoryId(7)
+                .legacyBlInventoryId(28)
+                .unitNumber(1)
+                .legacyUuid(legacyUuid)
+                .legacyBricklinkLotId(111L)
+                .build();
+        when(mapper.findAll()).thenReturn(List.of(reference));
+        when(mapper.findByItemInventoryId(7)).thenReturn(Optional.of(reference));
+        when(mapper.findByLegacyUuid(legacyUuid)).thenReturn(List.of(reference));
+        when(mapper.findByLegacyUuidAndUnitNumber(legacyUuid, 1)).thenReturn(Optional.of(reference));
+        when(mapper.findByLegacyBricklinkLotId(111L)).thenReturn(List.of(reference));
+        when(mapper.findByLegacyBlInventoryId(28)).thenReturn(List.of(reference));
+        when(mapper.deleteByItemInventoryId(7)).thenReturn(1);
+
+        assertThat(dao.findAll()).containsExactly(reference);
+        assertThat(dao.findByItemInventoryId(7)).contains(reference);
+        assertThat(dao.findByLegacyUuid(legacyUuid)).containsExactly(reference);
+        assertThat(dao.findByLegacyUuidAndUnitNumber(legacyUuid, 1)).contains(reference);
+        assertThat(dao.findByLegacyBricklinkLotId(111L)).containsExactly(reference);
+        assertThat(dao.findByLegacyBlInventoryId(28)).containsExactly(reference);
+        assertThat(dao.insert(reference)).isSameAs(reference);
+        verify(mapper).insert(reference);
+        assertThat(dao.deleteByItemInventoryId(7)).isOne();
     }
 
     @Test
