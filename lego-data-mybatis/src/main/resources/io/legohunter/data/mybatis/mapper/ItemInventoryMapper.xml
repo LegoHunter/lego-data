@@ -6,6 +6,7 @@
         <result column="box_number"                property="boxNumber"/>
         <result column="box_index"                 property="boxIndex"/>
         <result column="purchase_price"            property="purchasePrice"/>
+        <result column="price_status_code"         property="priceStatusCode"/>
         <result column="description"               property="description"/>
         <result column="internal_notes"            property="internalNotes"/>
         <result column="active"                    property="active"/>

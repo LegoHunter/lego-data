@@ -23,7 +23,20 @@ INSERT INTO cost_type (cost_type_code, cost_type_name, cost_type_description) VA
     ('INSURANCE', 'Insurance', 'The cost for insurance to ship an item or an entire order'),
     ('PRICE', 'Price', 'The for-sale price or purchase cost of an item'),
     ('SHIPPING', 'Shipping', 'The cost of shipping an item or an entire order'),
-    ('TAX', 'Tax', 'The sales tax amount added to an item or entire order');
+    ('TAX', 'Tax', 'The sales tax amount added to an item or entire order'),
+    ('PAYMENT_FEE', 'Payment Fee', 'The fee a payment provider such as PayPal charges on a payment'),
+    ('MARKETPLACE_FEE', 'Marketplace Fee', 'The fee a marketplace such as BrickLink or eBay charges on a sale'),
+    ('TAX_REFUND', 'Tax Refund', 'Sales tax refunded on a purchase such as an export order. Recorded for the whole transaction and not spread over its items'),
+    ('MATERIALS', 'Materials', 'Materials the designer of a commissioned model used while designing it. Not the pieces of the finished model'),
+    ('OTHER', 'Other', 'A cost that no other type covers. The notes of the cost row say what it was');
+
+INSERT INTO price_status (price_status_code, price_status_name, price_status_description) VALUES
+    ('TRANSACTION_PRICE', 'Transaction Price', 'The price comes from a document or from the owner''s own record of the transaction'),
+    ('ALLOCATED', 'Allocated', 'The total of a lot is known and the owner set this line''s share of it'),
+    ('ESTIMATED', 'Estimated', 'The owner''s estimate with no document behind it'),
+    ('CATALOG_PRICE', 'Catalog Price', 'A published list price. Not proof of what was paid'),
+    ('UNKNOWN', 'Unknown', 'The price is not known: it cannot be recovered or has not been obtained yet. No price is stored and never 0.00'),
+    ('UNSPLIT', 'Unsplit', 'Part of a lot whose total is known and has not been split over its lines yet');
 
 INSERT INTO item_inventory_state (inventory_state_code, inventory_state_name, inventory_state_description, active, sort_order) VALUES
     ('AVAILABLE', 'Available', 'Owned item is available for normal inventory workflows and may be listed when sale intent allows it.', TRUE, 10),

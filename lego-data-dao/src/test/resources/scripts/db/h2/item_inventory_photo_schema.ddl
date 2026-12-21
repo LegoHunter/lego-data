@@ -5,6 +5,7 @@ create table if not exists item_inventory
     box_number                    int,
     box_index                     int,
     purchase_price                decimal(9,2),
+    price_status_code             varchar(30) default 'UNKNOWN' not null,
     description                   varchar(2048),
     internal_notes                varchar(2048),
     active                        boolean,

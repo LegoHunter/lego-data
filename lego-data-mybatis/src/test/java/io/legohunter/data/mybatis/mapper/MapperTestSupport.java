@@ -69,6 +69,7 @@ abstract class MapperTestSupport {
     @Autowired PartyMapper partyMapper;
     @Autowired PaymentMapper paymentMapper;
     @Autowired PaymentPlatformMapper paymentPlatformMapper;
+    @Autowired PriceStatusMapper priceStatusMapper;
     @Autowired TransactionCostMapper transactionCostMapper;
     @Autowired TransactionItemCostMapper transactionItemCostMapper;
     @Autowired TransactionItemMapper transactionItemMapper;
