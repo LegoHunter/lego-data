@@ -30,7 +30,11 @@ INSERT INTO item_inventory_state (inventory_state_code, inventory_state_name, in
     ('RESERVED_FOR_ORDER', 'Reserved for Order', 'Owned item is temporarily reserved for an external marketplace order and should not be listed again.', TRUE, 20),
     ('SOLD', 'Sold', 'Owned item has been sold and should not be listed.', TRUE, 30),
     ('REMOVED', 'Removed', 'Owned item has been intentionally removed from the collection outside a marketplace sale.', TRUE, 40),
-    ('LOST', 'Lost', 'Owned item cannot currently be located and should not be listed.', TRUE, 50);
+    ('LOST', 'Lost', 'Owned item cannot currently be located and should not be listed.', TRUE, 50),
+    ('UNCONFIRMED', 'Unconfirmed', 'Item is in the records but the owner has not yet confirmed that it is held. It should not be listed.', TRUE, 60),
+    ('NOT_BUILT', 'Not Built', 'Custom model (MOC) that is not built yet. It should not be listed and becomes AVAILABLE when it is built.', TRUE, 70),
+    ('NOT_RECEIVED', 'Not Received', 'Item has been paid for but has not been received. It should not be listed.', TRUE, 80),
+    ('APPLIED', 'Applied', 'Decals or stickers that are on a model and can no longer be sold on their own. They should not be listed.', TRUE, 90);
 
 INSERT INTO item_inventory_sale_intent (sale_intent_code, sale_intent_name, sale_intent_description, active, sort_order) VALUES
     ('SELLABLE', 'Sellable', 'May be listed for sale when inventory state is AVAILABLE.', TRUE, 10),
@@ -55,7 +59,16 @@ INSERT INTO transaction_platform (transaction_platform_id, transaction_platform_
     (3, 'Private'),
     (4, 'CataWiki'),
     (5, 'Lauritz'),
-    (6, 'Svendborg Auktionerne ApS');
+    (6, 'Svendborg Auktionerne ApS'),
+    (7, 'Unknown'),
+    (8, 'Retail Store'),
+    (9, 'LEGO'),
+    (10, 'Brick Model Railroader'),
+    (11, 'Brick Train Depot'),
+    (12, 'Fx Bricks'),
+    (13, 'OKBrickWorks'),
+    (14, 'Rebrickable'),
+    (15, 'Etsy');
 
 INSERT INTO payment_platform (payment_platform_id, payment_platform_name, payment_platform_url) VALUES
     (1, 'PayPal', 'https://www.paypal.com/'),
@@ -78,7 +91,12 @@ INSERT INTO external_service (external_service_id, service_code, display_name, s
     (7, 'PNW_STEAM_SHOP', 'PNW Steam Shop', 'https://www.pnwsteamshop.com', 4),
     (8, 'BRICK_MODEL_RAILROADER', 'Brick Model Railroader', 'https://brickmodelrailroader.com', 4),
     (9, 'REBRICKABLE', 'Rebrickable', 'https://rebrickable.com', 2),
-    (10, 'FLICKR', 'Flickr', 'https://www.flickr.com', 5);
+    (10, 'FLICKR', 'Flickr', 'https://www.flickr.com', 5),
+    (11, 'OKBRICKWORKS', 'OKBrickWorks', 'https://okbrickworks.com', 4),
+    (12, 'FX_BRICKS', 'Fx Bricks', 'https://www.fxbricks.com', 4),
+    (13, 'BRICK_TRAIN_DEPOT', 'Brick Train Depot', 'https://bricktraindepot.com', 4),
+    (14, 'BULLETBRICKS_TRAINS', 'BulletbricksTrains', 'https://www.etsy.com/shop/BulletbricksTrains', 4),
+    (15, 'COMMISSIONED_DESIGN', 'Commissioned design', NULL, 4);
 
 INSERT INTO external_service_capability (external_service_id, capability_code) VALUES
     (1, 'CATALOG'),
