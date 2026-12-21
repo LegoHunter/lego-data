@@ -11,7 +11,7 @@ class PriceStatusMapperTest extends MapperTestSupport {
     @Test
     void insertUpdateFindByCodeFindAllAndDelete() {
         PriceStatus status = PriceStatus.builder()
-                .priceStatusCode(PriceStatus.TRANSACTION_PRICE)
+                .priceStatusCode(PriceStatus.Code.TRANSACTION_PRICE.code())
                 .priceStatusName("Transaction Price")
                 .priceStatusDescription("From a document")
                 .build();
@@ -20,16 +20,16 @@ class PriceStatusMapperTest extends MapperTestSupport {
         status.setPriceStatusDescription("From a document or the owner's own record");
         priceStatusMapper.update(status);
 
-        assertThat(priceStatusMapper.findByPriceStatusCode(PriceStatus.TRANSACTION_PRICE))
+        assertThat(priceStatusMapper.findByPriceStatusCode(PriceStatus.Code.TRANSACTION_PRICE.code()))
                 .hasValueSatisfying(found -> {
                     assertThat(found.getPriceStatusName()).isEqualTo("Transaction Price");
                     assertThat(found.getPriceStatusDescription()).isEqualTo("From a document or the owner's own record");
                 });
-        assertThat(priceStatusMapper.findByPriceStatusCode(PriceStatus.UNKNOWN)).isEmpty();
+        assertThat(priceStatusMapper.findByPriceStatusCode(PriceStatus.Code.UNKNOWN.code())).isEmpty();
         assertThat(priceStatusMapper.findAll()).extracting(PriceStatus::getPriceStatusCode)
-                .containsExactly(PriceStatus.TRANSACTION_PRICE);
+                .containsExactly(PriceStatus.Code.TRANSACTION_PRICE.code());
 
-        assertThat(priceStatusMapper.delete(PriceStatus.TRANSACTION_PRICE)).isOne();
+        assertThat(priceStatusMapper.delete(PriceStatus.Code.TRANSACTION_PRICE.code())).isOne();
         assertThat(priceStatusMapper.findAll()).isEmpty();
     }
 }

@@ -20,7 +20,7 @@ public class ItemInventory {
     /**
      * How good {@link #purchasePrice} is. One of the codes of {@link PriceStatus}. An item that has an
      * acquisition line has the status of that line. Left null on an insert, the item gets
-     * {@link PriceStatus#UNKNOWN}; left null on an update, the item keeps the status it has.
+     * {@link PriceStatus.Code#UNKNOWN}; left null on an update, the item keeps the status it has.
      */
     private String priceStatusCode;
     private String description;

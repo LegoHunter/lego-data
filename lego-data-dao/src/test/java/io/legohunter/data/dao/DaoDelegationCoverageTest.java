@@ -377,20 +377,20 @@ class DaoDelegationCoverageTest {
         PriceStatusMapper mapper = mock(PriceStatusMapper.class);
         PriceStatusDao dao = new PriceStatusDao(mapper);
         PriceStatus status = PriceStatus.builder()
-                .priceStatusCode(PriceStatus.ESTIMATED)
+                .priceStatusCode(PriceStatus.Code.ESTIMATED.code())
                 .priceStatusName("Estimated")
                 .build();
         when(mapper.findAll()).thenReturn(Set.of(status));
-        when(mapper.findByPriceStatusCode(PriceStatus.ESTIMATED)).thenReturn(Optional.of(status));
+        when(mapper.findByPriceStatusCode(PriceStatus.Code.ESTIMATED.code())).thenReturn(Optional.of(status));
 
         assertThat(dao.findAll()).containsExactly(status);
-        assertThat(dao.findByPriceStatusCode(PriceStatus.ESTIMATED)).contains(status);
+        assertThat(dao.findByPriceStatusCode(PriceStatus.Code.ESTIMATED.code())).contains(status);
         assertThat(dao.insert(status)).isSameAs(status);
         verify(mapper).insert(status);
         assertThat(dao.update(status)).isSameAs(status);
         verify(mapper).update(status);
-        dao.delete(PriceStatus.ESTIMATED);
-        verify(mapper).delete(PriceStatus.ESTIMATED);
+        dao.delete(PriceStatus.Code.ESTIMATED.code());
+        verify(mapper).delete(PriceStatus.Code.ESTIMATED.code());
     }
 
     @Test

@@ -66,7 +66,7 @@ class TransactionItemMapperTest extends MapperTestSupport {
                 .build();
         transactionItemMapper.insert(unnamed);
         TransactionItem readUnnamed = transactionItemMapper.findById(unnamed.getTransactionItemId()).orElseThrow();
-        assertThat(readUnnamed.getPriceStatusCode()).isEqualTo(PriceStatus.TRANSACTION_PRICE);
+        assertThat(readUnnamed.getPriceStatusCode()).isEqualTo(PriceStatus.Code.TRANSACTION_PRICE.code());
         assertThat(readUnnamed.getNotes()).isEqualTo("No status named");
         assertThat(readUnnamed.getItemInventoryId()).isEqualTo(itemInventory.getItemInventoryId());
 
@@ -74,17 +74,17 @@ class TransactionItemMapperTest extends MapperTestSupport {
                 .transactionId(transaction.getTransactionId())
                 .transactionTypeCode("BUY")
                 .itemInventoryId(itemInventory.getItemInventoryId())
-                .priceStatusCode(PriceStatus.UNSPLIT)
+                .priceStatusCode(PriceStatus.Code.UNSPLIT.code())
                 .build();
         transactionItemMapper.insert(unsplit);
         assertThat(transactionItemMapper.findByTransactionId(transaction.getTransactionId()))
                 .extracting(TransactionItem::getPriceStatusCode)
-                .containsExactly(PriceStatus.TRANSACTION_PRICE, PriceStatus.UNSPLIT);
+                .containsExactly(PriceStatus.Code.TRANSACTION_PRICE.code(), PriceStatus.Code.UNSPLIT.code());
         assertThat(transactionItemMapper.findByItemInventoryId(itemInventory.getItemInventoryId()))
                 .extracting(TransactionItem::getPriceStatusCode)
-                .containsExactly(PriceStatus.TRANSACTION_PRICE, PriceStatus.UNSPLIT);
+                .containsExactly(PriceStatus.Code.TRANSACTION_PRICE.code(), PriceStatus.Code.UNSPLIT.code());
         assertThat(transactionItemMapper.findAll()).extracting(TransactionItem::getPriceStatusCode)
-                .containsExactlyInAnyOrder(PriceStatus.TRANSACTION_PRICE, PriceStatus.UNSPLIT);
+                .containsExactlyInAnyOrder(PriceStatus.Code.TRANSACTION_PRICE.code(), PriceStatus.Code.UNSPLIT.code());
 
         // An update that does not name the status keeps it.
         unsplit.setPriceStatusCode(null);
@@ -92,15 +92,15 @@ class TransactionItemMapperTest extends MapperTestSupport {
         transactionItemMapper.update(unsplit);
         assertThat(transactionItemMapper.findById(unsplit.getTransactionItemId()))
                 .hasValueSatisfying(found -> {
-                    assertThat(found.getPriceStatusCode()).isEqualTo(PriceStatus.UNSPLIT);
+                    assertThat(found.getPriceStatusCode()).isEqualTo(PriceStatus.Code.UNSPLIT.code());
                     assertThat(found.getNotes()).isEqualTo("Notes changed");
                 });
 
         // The owner splits the lot: the status changes.
-        unsplit.setPriceStatusCode(PriceStatus.ALLOCATED);
+        unsplit.setPriceStatusCode(PriceStatus.Code.ALLOCATED.code());
         transactionItemMapper.update(unsplit);
         assertThat(transactionItemMapper.findById(unsplit.getTransactionItemId()))
-                .hasValueSatisfying(found -> assertThat(found.getPriceStatusCode()).isEqualTo(PriceStatus.ALLOCATED));
+                .hasValueSatisfying(found -> assertThat(found.getPriceStatusCode()).isEqualTo(PriceStatus.Code.ALLOCATED.code()));
 
         // A row written with its own id, as the migration does, carries its status too.
         TransactionItem migrated = TransactionItem.builder()
@@ -108,10 +108,10 @@ class TransactionItemMapperTest extends MapperTestSupport {
                 .transactionId(transaction.getTransactionId())
                 .transactionTypeCode("BUY")
                 .itemInventoryId(itemInventory.getItemInventoryId())
-                .priceStatusCode(PriceStatus.UNKNOWN)
+                .priceStatusCode(PriceStatus.Code.UNKNOWN.code())
                 .build();
         transactionItemMapper.migrate(migrated);
         assertThat(transactionItemMapper.findById(77L))
-                .hasValueSatisfying(found -> assertThat(found.getPriceStatusCode()).isEqualTo(PriceStatus.UNKNOWN));
+                .hasValueSatisfying(found -> assertThat(found.getPriceStatusCode()).isEqualTo(PriceStatus.Code.UNKNOWN.code()));
     }
 }

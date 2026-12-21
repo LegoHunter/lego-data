@@ -19,6 +19,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import java.util.Arrays;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = MapperTestConfiguration.class)
@@ -38,8 +39,11 @@ class CurrentLookupDataTest extends MapperTestSupport {
                 .containsExactlyInAnyOrder("DISCOUNT", "FEE", "INSURANCE", "PRICE", "SHIPPING", "TAX",
                         "PAYMENT_FEE", "MARKETPLACE_FEE", "TAX_REFUND", "MATERIALS", "OTHER");
         assertThat(priceStatusMapper.findAll()).extracting(PriceStatus::getPriceStatusCode)
-                .containsExactlyInAnyOrder(PriceStatus.TRANSACTION_PRICE, PriceStatus.ALLOCATED, PriceStatus.ESTIMATED,
-                        PriceStatus.CATALOG_PRICE, PriceStatus.UNKNOWN, PriceStatus.UNSPLIT);
+                .as("the lookup rows and the statuses the code knows by name are the same six")
+                .containsExactlyInAnyOrder("TRANSACTION_PRICE", "ALLOCATED", "ESTIMATED", "CATALOG_PRICE", "UNKNOWN",
+                        "UNSPLIT")
+                .containsExactlyInAnyOrderElementsOf(
+                        Arrays.stream(PriceStatus.Code.values()).map(PriceStatus.Code::code).toList());
         assertThat(transactionTypeMapper.findAll()).extracting(TransactionType::getTransactionTypeCode)
                 .containsExactlyInAnyOrder("A", "B", "F", "G", "P", "RM", "S", "TG", "TR", "YS");
         assertThat(transactionPlatformMapper.findAll()).extracting(TransactionPlatform::getTransactionPlatformName)
