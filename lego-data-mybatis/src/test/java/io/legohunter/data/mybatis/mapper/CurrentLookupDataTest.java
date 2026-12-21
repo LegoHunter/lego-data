@@ -7,6 +7,7 @@ import io.legohunter.data.dto.ExternalCategory;
 import io.legohunter.data.dto.ExternalService;
 import io.legohunter.data.dto.ExternalServiceCapability;
 import io.legohunter.data.dto.ExternalServiceType;
+import io.legohunter.data.dto.ItemInventoryState;
 import io.legohunter.data.dto.PaymentPlatform;
 import io.legohunter.data.dto.TransactionPlatform;
 import io.legohunter.data.dto.TransactionType;
@@ -37,13 +38,19 @@ class CurrentLookupDataTest extends MapperTestSupport {
         assertThat(transactionTypeMapper.findAll()).extracting(TransactionType::getTransactionTypeCode)
                 .containsExactlyInAnyOrder("A", "B", "F", "G", "P", "RM", "S", "TG", "TR", "YS");
         assertThat(transactionPlatformMapper.findAll()).extracting(TransactionPlatform::getTransactionPlatformName)
-                .containsExactlyInAnyOrder("Bricklink", "eBay", "Private", "CataWiki", "Lauritz", "Svendborg Auktionerne ApS");
+                .containsExactlyInAnyOrder("Bricklink", "eBay", "Private", "CataWiki", "Lauritz", "Svendborg Auktionerne ApS",
+                        "Unknown", "Retail Store", "LEGO", "Brick Model Railroader", "Brick Train Depot", "Fx Bricks",
+                        "OKBrickWorks", "Rebrickable", "Etsy");
         assertThat(paymentPlatformMapper.findAll()).extracting(PaymentPlatform::getPaymentPlatformName)
                 .containsExactlyInAnyOrder("PayPal", "Credit Card");
         assertThat(externalServiceTypeMapper.findAll()).extracting(ExternalServiceType::getExternalServiceTypeName)
                 .containsExactlyInAnyOrder("LEGO", "MARKETPLACE", "AUCTION", "THIRDPARTY", "IMAGE_HOSTING");
         assertThat(externalServiceMapper.findAll()).extracting(ExternalService::getServiceCode)
-                .containsExactlyInAnyOrder("LEGO", "BRICKLINK", "EBAY", "CATAWIKI", "LAURITZ", "QXL", "PNW_STEAM_SHOP", "BRICK_MODEL_RAILROADER", "REBRICKABLE", "FLICKR");
+                .containsExactlyInAnyOrder("LEGO", "BRICKLINK", "EBAY", "CATAWIKI", "LAURITZ", "QXL", "PNW_STEAM_SHOP", "BRICK_MODEL_RAILROADER", "REBRICKABLE", "FLICKR",
+                        "OKBRICKWORKS", "FX_BRICKS", "BRICK_TRAIN_DEPOT", "BULLETBRICKS_TRAINS", "COMMISSIONED_DESIGN");
+        assertThat(itemInventoryStateMapper.findAll()).extracting(ItemInventoryState::getInventoryStateCode)
+                .containsExactlyInAnyOrder("AVAILABLE", "RESERVED_FOR_ORDER", "SOLD", "REMOVED", "LOST",
+                        "UNCONFIRMED", "NOT_BUILT", "NOT_RECEIVED", "APPLIED");
         assertThat(externalServiceCapabilityMapper.findAll()).extracting(ExternalServiceCapability::getCapabilityCode)
                 .contains("CATALOG", "MARKETPLACE_LISTING", "ORDER_SYNC", "PRICE_GUIDE", "IMAGE_HOSTING");
         assertThat(externalCategoryMapper.findAll()).extracting(ExternalCategory::getCategoryName)
