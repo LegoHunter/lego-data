@@ -15,6 +15,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TransactionCostMapperTest extends MapperTestSupport {
 
     @Test
+    void aCostInACurrencyThatNoLongerExistsIsStoredAndReadBack() {
+        Transactions transaction = insertTransaction();
+        costTypeMapper.insert(CostType.builder()
+                .costTypeCode("SHIPPING")
+                .costTypeName("Shipping")
+                .costTypeDescription("Shipping")
+                .build());
+        TransactionCost shippingInMarks = TransactionCost.builder()
+                .transactionId(transaction.getTransactionId())
+                .costTypeCode("SHIPPING")
+                .currencyCode(CurrencyCode.DEM)
+                .amount(15.00)
+                .build();
+
+        transactionCostMapper.insert(shippingInMarks);
+
+        assertThat(transactionCostMapper.findById(shippingInMarks.getTransactionCostId()))
+                .hasValueSatisfying(found -> {
+                    assertThat(found.getCurrencyCode()).isEqualTo(CurrencyCode.DEM);
+                    assertThat(found.getAmount()).isEqualTo(15.00);
+                });
+    }
+
+    @Test
     void insertMigrateUpdateDeleteFindByIdFindByTransactionAndFindAll() {
         Transactions transaction = insertTransaction();
         costTypeMapper.insert(CostType.builder()

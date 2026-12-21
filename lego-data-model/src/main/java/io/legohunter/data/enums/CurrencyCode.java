@@ -40,7 +40,11 @@ public enum CurrencyCode {
     THB("Thai Baht"),
     TRY("Turkish Lira"),
     UAH("Ukraine Hryvnia"),
-    USD("US Dollar");
+    USD("US Dollar"),
+
+    // Currencies that no longer exist. A purchase for the collection is stored in the currency that was paid,
+    // so an old paper can name one of these.
+    DEM("German Mark");
 
     private final String countryName;
 
