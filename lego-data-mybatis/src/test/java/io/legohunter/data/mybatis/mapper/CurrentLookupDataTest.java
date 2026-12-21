@@ -51,7 +51,7 @@ class CurrentLookupDataTest extends MapperTestSupport {
                         "Unknown", "Retail Store", "LEGO", "Brick Model Railroader", "Brick Train Depot", "Fx Bricks",
                         "OKBrickWorks", "Rebrickable", "Etsy");
         assertThat(paymentPlatformMapper.findAll()).extracting(PaymentPlatform::getPaymentPlatformName)
-                .containsExactlyInAnyOrder("PayPal", "Credit Card");
+                .containsExactlyInAnyOrder("PayPal", "Credit Card", "eBay");
         assertThat(externalServiceTypeMapper.findAll()).extracting(ExternalServiceType::getExternalServiceTypeName)
                 .containsExactlyInAnyOrder("LEGO", "MARKETPLACE", "AUCTION", "THIRDPARTY", "IMAGE_HOSTING");
         assertThat(externalServiceMapper.findAll()).extracting(ExternalService::getServiceCode)
