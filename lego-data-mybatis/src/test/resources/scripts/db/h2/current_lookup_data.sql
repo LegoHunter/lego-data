@@ -85,7 +85,8 @@ INSERT INTO transaction_platform (transaction_platform_id, transaction_platform_
 
 INSERT INTO payment_platform (payment_platform_id, payment_platform_name, payment_platform_url) VALUES
     (1, 'PayPal', 'https://www.paypal.com/'),
-    (2, 'Credit Card', NULL);
+    (2, 'Credit Card', NULL),
+    (3, 'eBay', 'https://www.ebay.com/');
 
 INSERT INTO external_service_type (external_service_type_id, external_service_type_name, external_service_type_description) VALUES
     (1, 'LEGO', 'LEGO'),

@@ -17,6 +17,7 @@ DROP TABLE IF EXISTS ebay_listing_item_specific;
 DROP TABLE IF EXISTS ebay_marketplace_listing;
 DROP TABLE IF EXISTS bricklink_marketplace_listing;
 DROP TABLE IF EXISTS marketplace_listing;
+DROP TABLE IF EXISTS migration_loaded_row;
 DROP TABLE IF EXISTS item_inventory_legacy_reference;
 DROP TABLE IF EXISTS item_inventory_seed_source;
 DROP TABLE IF EXISTS item_inventory_external_catalog_item;
@@ -299,6 +300,18 @@ CREATE TABLE item_inventory_legacy_reference (
 
 CREATE INDEX idx_item_inventory_legacy_reference_uuid ON item_inventory_legacy_reference (legacy_uuid, unit_number);
 CREATE INDEX idx_item_inventory_legacy_reference_bricklink_lot ON item_inventory_legacy_reference (legacy_bricklink_lot_id);
+
+-- The ledger of the legacy migration: one row for each row it loads into a table the services also write.
+-- No foreign key: the rows named are in several tables. Only the migration tool reads or writes it, so it
+-- has no mapper here.
+CREATE TABLE migration_loaded_row (
+    table_name VARCHAR(64) NOT NULL,
+    row_id BIGINT NOT NULL,
+    run_id CHAR(36) NOT NULL,
+    CONSTRAINT pk_migration_loaded_row PRIMARY KEY (table_name, row_id)
+);
+
+CREATE INDEX idx_migration_loaded_row_run ON migration_loaded_row (run_id);
 
 CREATE INDEX idx_item_inventory_box_place ON item_inventory (box_number, box_index);
 
