@@ -17,6 +17,12 @@ public class ItemInventory {
      */
     private Integer boxIndex;
     private BigDecimal purchasePrice;
+    /**
+     * How good {@link #purchasePrice} is. One of the codes of {@link PriceStatus}. An item that has an
+     * acquisition line has the status of that line. Left null on an insert, the item gets
+     * {@link PriceStatus#UNKNOWN}; left null on an update, the item keeps the status it has.
+     */
+    private String priceStatusCode;
     private String description;
     /** The owner's internal notes. Never shown to a buyer: text for buyers is built from {@link #description}. */
     private String internalNotes;

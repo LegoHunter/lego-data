@@ -50,6 +50,7 @@ DROP TABLE IF EXISTS item;
 DROP TABLE IF EXISTS carrier;
 DROP TABLE IF EXISTS `condition`;
 DROP TABLE IF EXISTS cost_type;
+DROP TABLE IF EXISTS price_status;
 DROP TABLE IF EXISTS payment_platform;
 DROP TABLE IF EXISTS transaction_platform;
 DROP TABLE IF EXISTS transaction_type;
@@ -68,9 +69,18 @@ CREATE TABLE `condition` (
 );
 
 CREATE TABLE cost_type (
-    cost_type_code VARCHAR(32) PRIMARY KEY,
+    cost_type_code VARCHAR(30) PRIMARY KEY,
     cost_type_name VARCHAR(255),
     cost_type_description VARCHAR(1024)
+);
+
+-- Says how good a recorded price is. transaction_item.price_status_code and item_inventory.price_status_code
+-- hold one of its codes. MySQL has a foreign key on both; this schema declares neither, like the state and
+-- sale intent codes of item_inventory, so that a test can insert an item or a line without the lookup rows.
+CREATE TABLE price_status (
+    price_status_code VARCHAR(30) PRIMARY KEY,
+    price_status_name VARCHAR(100) NOT NULL,
+    price_status_description VARCHAR(500)
 );
 
 CREATE TABLE item_inventory_state (
@@ -231,6 +241,7 @@ CREATE TABLE item_inventory (
     box_number INT,
     box_index INT,
     purchase_price DECIMAL(9,2),
+    price_status_code VARCHAR(30) NOT NULL DEFAULT 'UNKNOWN',
     description VARCHAR(2048),
     internal_notes VARCHAR(2048),
     active BOOLEAN,
@@ -702,6 +713,7 @@ CREATE TABLE transaction_item (
     transaction_item_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     transaction_id BIGINT,
     transaction_type_code VARCHAR(32),
+    price_status_code VARCHAR(30) NOT NULL DEFAULT 'TRANSACTION_PRICE',
     notes VARCHAR(2048),
     item_inventory_id INT
 );
@@ -709,7 +721,7 @@ CREATE TABLE transaction_item (
 CREATE TABLE transaction_cost (
     transaction_cost_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     transaction_id BIGINT,
-    cost_type_code VARCHAR(32),
+    cost_type_code VARCHAR(30),
     currency_code VARCHAR(8),
     amount DOUBLE,
     notes VARCHAR(2048)
@@ -718,7 +730,7 @@ CREATE TABLE transaction_cost (
 CREATE TABLE transaction_item_cost (
     transaction_item_cost_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     transaction_item_id BIGINT,
-    cost_type_code VARCHAR(32),
+    cost_type_code VARCHAR(30),
     currency_code VARCHAR(8),
     amount DOUBLE,
     notes VARCHAR(2048)

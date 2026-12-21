@@ -1,7 +1,10 @@
 package io.legohunter.data.mybatis.mapper;
 
 import io.legohunter.data.dto.CostType;
+import io.legohunter.data.dto.ItemInventory;
 import io.legohunter.data.dto.TransactionCost;
+import io.legohunter.data.dto.TransactionItem;
+import io.legohunter.data.dto.TransactionItemCost;
 import io.legohunter.data.dto.Transactions;
 import io.legohunter.data.enums.CurrencyCode;
 import org.junit.jupiter.api.Test;
@@ -54,5 +57,52 @@ class TransactionCostMapperTest extends MapperTestSupport {
         transactionCostMapper.deleteTransactionCosts(transaction.getTransactionId());
 
         assertThat(transactionCostMapper.findAll()).isEmpty();
+    }
+
+    @Test
+    void aCostTypeCodeOfFifteenCharactersIsStoredAndReadOnATransactionAndOnALine() {
+        // HOMELAB-209: MARKETPLACE_FEE is the longest code so far. cost_type_code holds 30 characters.
+        String code = "MARKETPLACE_FEE";
+        assertThat(code).hasSize(15);
+        Transactions transaction = insertTransaction();
+        costTypeMapper.insert(CostType.builder()
+                .costTypeCode(code)
+                .costTypeName("Marketplace Fee")
+                .costTypeDescription("The fee a marketplace charges on a sale")
+                .build());
+        assertThat(costTypeMapper.findAll()).extracting(CostType::getCostTypeCode).containsExactly(code);
+
+        TransactionCost transactionCost = TransactionCost.builder()
+                .transactionId(transaction.getTransactionId())
+                .costTypeCode(code)
+                .currencyCode(CurrencyCode.USD)
+                .amount(3.87)
+                .build();
+        transactionCostMapper.insert(transactionCost);
+        assertThat(transactionCostMapper.findById(transactionCost.getTransactionCostId()))
+                .hasValueSatisfying(found -> {
+                    assertThat(found.getCostTypeCode()).isEqualTo(code);
+                    assertThat(found.getAmount()).isEqualTo(3.87);
+                });
+        assertThat(transactionCostMapper.findByTransactionIdAndCostTypeCode(transaction.getTransactionId(), code)).hasSize(1);
+
+        insertTransactionType();
+        ItemInventory itemInventory = insertItemInventory("uuid-long-cost-type-code");
+        TransactionItem transactionItem = TransactionItem.builder()
+                .transactionId(transaction.getTransactionId())
+                .transactionTypeCode("BUY")
+                .itemInventoryId(itemInventory.getItemInventoryId())
+                .build();
+        transactionItemMapper.insert(transactionItem);
+        TransactionItemCost itemCost = TransactionItemCost.builder()
+                .transactionItemId(transactionItem.getTransactionItemId())
+                .costTypeCode(code)
+                .currencyCode("USD")
+                .amount(1.25)
+                .build();
+        transactionItemCostMapper.insert(itemCost);
+        assertThat(transactionItemCostMapper.findByTransactionItemId(transactionItem.getTransactionItemId()))
+                .extracting(TransactionItemCost::getCostTypeCode)
+                .containsExactly(code);
     }
 }

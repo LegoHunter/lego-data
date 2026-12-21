@@ -5,6 +5,7 @@ import io.legohunter.data.dto.Condition;
 import io.legohunter.data.dto.CostType;
 import io.legohunter.data.dto.InventoryIndex;
 import io.legohunter.data.dto.ItemInventoryLegacyReference;
+import io.legohunter.data.dto.PriceStatus;
 import io.legohunter.data.dto.ItemInventorySeedSource;
 import io.legohunter.data.dto.MarketplaceListing;
 import io.legohunter.data.dto.MarketplaceListingSyncRequest;
@@ -25,6 +26,7 @@ import io.legohunter.data.mybatis.mapper.ConditionMapper;
 import io.legohunter.data.mybatis.mapper.CostTypeMapper;
 import io.legohunter.data.mybatis.mapper.InventoryIndexMapper;
 import io.legohunter.data.mybatis.mapper.ItemInventoryLegacyReferenceMapper;
+import io.legohunter.data.mybatis.mapper.PriceStatusMapper;
 import io.legohunter.data.mybatis.mapper.ItemInventorySeedSourceMapper;
 import io.legohunter.data.mybatis.mapper.MarketplaceListingMapper;
 import io.legohunter.data.mybatis.mapper.MarketplaceListingSyncRequestMapper;
@@ -368,6 +370,27 @@ class DaoDelegationCoverageTest {
                 .isEmpty();
         assertThat(dao.findClaimableByStatusCodeAndSyncRequestTypeCodes("PENDING", Set.of(), dueAt, 5))
                 .isEmpty();
+    }
+
+    @Test
+    void priceStatusDaoDelegatesAllOperations() {
+        PriceStatusMapper mapper = mock(PriceStatusMapper.class);
+        PriceStatusDao dao = new PriceStatusDao(mapper);
+        PriceStatus status = PriceStatus.builder()
+                .priceStatusCode(PriceStatus.ESTIMATED)
+                .priceStatusName("Estimated")
+                .build();
+        when(mapper.findAll()).thenReturn(Set.of(status));
+        when(mapper.findByPriceStatusCode(PriceStatus.ESTIMATED)).thenReturn(Optional.of(status));
+
+        assertThat(dao.findAll()).containsExactly(status);
+        assertThat(dao.findByPriceStatusCode(PriceStatus.ESTIMATED)).contains(status);
+        assertThat(dao.insert(status)).isSameAs(status);
+        verify(mapper).insert(status);
+        assertThat(dao.update(status)).isSameAs(status);
+        verify(mapper).update(status);
+        dao.delete(PriceStatus.ESTIMATED);
+        verify(mapper).delete(PriceStatus.ESTIMATED);
     }
 
     @Test

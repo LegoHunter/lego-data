@@ -6,5 +6,6 @@
     <result column="item_inventory_id" property="itemInventoryId"/>
     <result column="transaction_type_code" property="transactionTypeCode"/>
     <result column="notes" property="notes"/>
+    <result column="price_status_code" property="priceStatusCode"/>
   </resultMap>
 </mapper>

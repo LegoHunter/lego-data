@@ -5,6 +5,7 @@ import io.legohunter.data.dto.ExternalCategory;
 import io.legohunter.data.dto.ItemInventory;
 import io.legohunter.data.dto.ItemInventoryExternalCatalogItem;
 import io.legohunter.data.dto.ItemInventorySearchCriteria;
+import io.legohunter.data.dto.PriceStatus;
 import io.legohunter.data.dto.TransactionItem;
 import io.legohunter.data.dto.Transactions;
 import org.junit.jupiter.api.Test;
@@ -94,6 +95,73 @@ class ItemInventoryMapperTest extends MapperTestSupport {
         )).isOne();
         assertThat(itemInventoryMapper.delete(itemInventory.getItemInventoryId())).isOne();
         assertThat(itemInventoryMapper.findByUuid("uuid-inventory")).isEmpty();
+    }
+
+    @Test
+    void priceStatusIsStoredReadAndKeptByEveryWriteThatDoesNotNameIt() {
+        // HOMELAB-215: an item says how good its purchase price is. A caller that does not know the status
+        // yet gets UNKNOWN on a new item and changes nothing on an existing one.
+        seedDefaultCondition();
+        ItemInventory unnamed = itemInventory("uuid-no-price-status");
+        unnamed.setPurchasePrice(null);
+        itemInventoryMapper.insert(unnamed);
+        assertThat(itemInventoryMapper.findByUuid("uuid-no-price-status"))
+                .hasValueSatisfying(found -> {
+                    assertThat(found.getPriceStatusCode()).isEqualTo(PriceStatus.UNKNOWN);
+                    assertThat(found.getPurchasePrice()).isNull();
+                });
+
+        ItemInventory estimated = itemInventory("uuid-estimated-price");
+        estimated.setPriceStatusCode(PriceStatus.ESTIMATED);
+        itemInventoryMapper.insert(estimated);
+        ItemInventory read = itemInventoryMapper.findByUuid("uuid-estimated-price").orElseThrow();
+        assertThat(read.getPriceStatusCode()).isEqualTo(PriceStatus.ESTIMATED);
+        assertThat(read.getPurchasePrice()).isEqualByComparingTo("12.34");
+
+        // Read, change something else, write: the way both services update an item.
+        read.setDescription("Changed description");
+        itemInventoryMapper.update(read);
+        assertThat(itemInventoryMapper.findByUuid("uuid-estimated-price").orElseThrow().getPriceStatusCode())
+                .isEqualTo(PriceStatus.ESTIMATED);
+
+        // A write that does not name the status keeps it, through update and through upsert.
+        read.setPriceStatusCode(null);
+        itemInventoryMapper.update(read);
+        assertThat(itemInventoryMapper.findByUuid("uuid-estimated-price").orElseThrow().getPriceStatusCode())
+                .isEqualTo(PriceStatus.ESTIMATED);
+        itemInventoryMapper.upsert(read);
+        assertThat(itemInventoryMapper.findByUuid("uuid-estimated-price").orElseThrow().getPriceStatusCode())
+                .isEqualTo(PriceStatus.ESTIMATED);
+
+        // The state and sale intent updates name their own columns only: a sale never changes the status.
+        itemInventoryMapper.updateInventoryState(read.getItemInventoryId(), "SOLD", null);
+        itemInventoryMapper.updateSaleIntent(read.getItemInventoryId(), "SELLABLE", null, null);
+        assertThat(itemInventoryMapper.findByItemInventoryId(read.getItemInventoryId()).orElseThrow().getPriceStatusCode())
+                .isEqualTo(PriceStatus.ESTIMATED);
+
+        // A document turns up: the status changes, through update and through upsert.
+        read.setPriceStatusCode(PriceStatus.TRANSACTION_PRICE);
+        itemInventoryMapper.update(read);
+        assertThat(itemInventoryMapper.findByUuid("uuid-estimated-price").orElseThrow().getPriceStatusCode())
+                .isEqualTo(PriceStatus.TRANSACTION_PRICE);
+        read.setPriceStatusCode(PriceStatus.ALLOCATED);
+        itemInventoryMapper.upsert(read);
+        assertThat(itemInventoryMapper.findByUuid("uuid-estimated-price").orElseThrow().getPriceStatusCode())
+                .isEqualTo(PriceStatus.ALLOCATED);
+
+        // A new item written through upsert, with an id of its own, as the migration does.
+        ItemInventory withId = itemInventory("uuid-price-status-upsert");
+        withId.setItemInventoryId(4322);
+        withId.setPriceStatusCode(PriceStatus.CATALOG_PRICE);
+        itemInventoryMapper.upsert(withId);
+        assertThat(itemInventoryMapper.findByItemInventoryId(4322).orElseThrow().getPriceStatusCode())
+                .isEqualTo(PriceStatus.CATALOG_PRICE);
+        ItemInventory withIdUnnamed = itemInventory("uuid-price-status-upsert-unnamed");
+        withIdUnnamed.setItemInventoryId(4323);
+        withIdUnnamed.setPurchasePrice(null);
+        itemInventoryMapper.upsert(withIdUnnamed);
+        assertThat(itemInventoryMapper.findByItemInventoryId(4323).orElseThrow().getPriceStatusCode())
+                .isEqualTo(PriceStatus.UNKNOWN);
     }
 
     @Test

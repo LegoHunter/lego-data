@@ -9,6 +9,7 @@ import io.legohunter.data.dto.ExternalServiceCapability;
 import io.legohunter.data.dto.ExternalServiceType;
 import io.legohunter.data.dto.ItemInventoryState;
 import io.legohunter.data.dto.PaymentPlatform;
+import io.legohunter.data.dto.PriceStatus;
 import io.legohunter.data.dto.TransactionPlatform;
 import io.legohunter.data.dto.TransactionType;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,11 @@ class CurrentLookupDataTest extends MapperTestSupport {
         assertThat(conditionMapper.findAll()).extracting(Condition::getConditionCode)
                 .containsExactlyInAnyOrder("M", "E", "VG", "G", "P", "NA", "F", "MS", "CC", "BW", "SL");
         assertThat(costTypeMapper.findAll()).extracting(CostType::getCostTypeCode)
-                .containsExactlyInAnyOrder("DISCOUNT", "FEE", "INSURANCE", "PRICE", "SHIPPING", "TAX");
+                .containsExactlyInAnyOrder("DISCOUNT", "FEE", "INSURANCE", "PRICE", "SHIPPING", "TAX",
+                        "PAYMENT_FEE", "MARKETPLACE_FEE", "TAX_REFUND", "MATERIALS", "OTHER");
+        assertThat(priceStatusMapper.findAll()).extracting(PriceStatus::getPriceStatusCode)
+                .containsExactlyInAnyOrder(PriceStatus.TRANSACTION_PRICE, PriceStatus.ALLOCATED, PriceStatus.ESTIMATED,
+                        PriceStatus.CATALOG_PRICE, PriceStatus.UNKNOWN, PriceStatus.UNSPLIT);
         assertThat(transactionTypeMapper.findAll()).extracting(TransactionType::getTransactionTypeCode)
                 .containsExactlyInAnyOrder("A", "B", "F", "G", "P", "RM", "S", "TG", "TR", "YS");
         assertThat(transactionPlatformMapper.findAll()).extracting(TransactionPlatform::getTransactionPlatformName)
