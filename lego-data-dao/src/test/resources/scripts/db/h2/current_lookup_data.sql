@@ -20,15 +20,17 @@ INSERT INTO `condition` (condition_id, condition_code, condition_description, co
 INSERT INTO cost_type (cost_type_code, cost_type_name, cost_type_description) VALUES
     ('DISCOUNT', 'Discount', 'A Discount added to an item or entire order'),
     ('FEE', 'Fee', 'A fee added to an item or entire order'),
-    ('INSURANCE', 'Insurance', 'The cost for insurance to ship an item or an entire order'),
+    ('INSURANCE', 'Insurance', 'The insurance charge of an order. On a sale it is what the buyer was charged. The insurance paid with a label is POSTAGE_INSURANCE'),
     ('PRICE', 'Price', 'The for-sale price or purchase cost of an item'),
-    ('SHIPPING', 'Shipping', 'The cost of shipping an item or an entire order'),
+    ('SHIPPING', 'Shipping', 'The shipping charge of an order. On a sale it is what the buyer was charged. The postage paid to a carrier is POSTAGE'),
     ('TAX', 'Tax', 'The sales tax amount added to an item or entire order'),
     ('PAYMENT_FEE', 'Payment Fee', 'The fee a payment provider such as PayPal charges on a payment'),
     ('MARKETPLACE_FEE', 'Marketplace Fee', 'The fee a marketplace such as BrickLink or eBay charges on a sale'),
     ('TAX_REFUND', 'Tax Refund', 'Sales tax refunded on a purchase such as an export order. Recorded for the whole transaction and not spread over its items'),
     ('MATERIALS', 'Materials', 'Materials the designer of a commissioned model used while designing it. Not the pieces of the finished model'),
-    ('OTHER', 'Other', 'A cost that no other type covers. The notes of the cost row say what it was');
+    ('OTHER', 'Other', 'A cost that no other type covers. The notes of the cost row say what it was'),
+    ('POSTAGE', 'Postage', 'What the sender paid a carrier for the label of a shipment. What the buyer was charged for shipping is SHIPPING'),
+    ('POSTAGE_INSURANCE', 'Postage Insurance', 'What the sender paid to insure a shipment when buying its label. What the buyer was charged for insurance is INSURANCE');
 
 INSERT INTO price_status (price_status_code, price_status_name, price_status_description) VALUES
     ('TRANSACTION_PRICE', 'Transaction Price', 'The price comes from a document or from the owner''s own record of the transaction'),

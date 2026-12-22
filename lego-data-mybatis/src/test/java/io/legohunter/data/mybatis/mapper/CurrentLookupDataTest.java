@@ -37,7 +37,8 @@ class CurrentLookupDataTest extends MapperTestSupport {
                 .containsExactlyInAnyOrder("M", "E", "VG", "G", "P", "NA", "F", "MS", "CC", "BW", "SL");
         assertThat(costTypeMapper.findAll()).extracting(CostType::getCostTypeCode)
                 .containsExactlyInAnyOrder("DISCOUNT", "FEE", "INSURANCE", "PRICE", "SHIPPING", "TAX",
-                        "PAYMENT_FEE", "MARKETPLACE_FEE", "TAX_REFUND", "MATERIALS", "OTHER");
+                        "PAYMENT_FEE", "MARKETPLACE_FEE", "TAX_REFUND", "MATERIALS", "OTHER",
+                        "POSTAGE", "POSTAGE_INSURANCE");
         assertThat(priceStatusMapper.findAll()).extracting(PriceStatus::getPriceStatusCode)
                 .as("the lookup rows and the statuses the code knows by name are the same six")
                 .containsExactlyInAnyOrder("TRANSACTION_PRICE", "ALLOCATED", "ESTIMATED", "CATALOG_PRICE", "UNKNOWN",
