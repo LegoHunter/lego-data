@@ -50,14 +50,15 @@ class CurrentLookupDataTest extends MapperTestSupport {
         assertThat(transactionPlatformMapper.findAll()).extracting(TransactionPlatform::getTransactionPlatformName)
                 .containsExactlyInAnyOrder("Bricklink", "eBay", "Private", "CataWiki", "Lauritz", "Svendborg Auktionerne ApS",
                         "Unknown", "Retail Store", "LEGO", "Brick Model Railroader", "Brick Train Depot", "Fx Bricks",
-                        "OKBrickWorks", "Rebrickable", "Etsy");
+                        "OKBrickWorks", "Rebrickable", "Etsy", "HA Bricks", "BrickStickerShop");
         assertThat(paymentPlatformMapper.findAll()).extracting(PaymentPlatform::getPaymentPlatformName)
                 .containsExactlyInAnyOrder("PayPal", "Credit Card", "eBay");
         assertThat(externalServiceTypeMapper.findAll()).extracting(ExternalServiceType::getExternalServiceTypeName)
                 .containsExactlyInAnyOrder("LEGO", "MARKETPLACE", "AUCTION", "THIRDPARTY", "IMAGE_HOSTING");
         assertThat(externalServiceMapper.findAll()).extracting(ExternalService::getServiceCode)
                 .containsExactlyInAnyOrder("LEGO", "BRICKLINK", "EBAY", "CATAWIKI", "LAURITZ", "QXL", "PNW_STEAM_SHOP", "BRICK_MODEL_RAILROADER", "REBRICKABLE", "FLICKR",
-                        "OKBRICKWORKS", "FX_BRICKS", "BRICK_TRAIN_DEPOT", "BULLETBRICKS_TRAINS", "COMMISSIONED_DESIGN");
+                        "OKBRICKWORKS", "FX_BRICKS", "BRICK_TRAIN_DEPOT", "BULLETBRICKS_TRAINS", "COMMISSIONED_DESIGN",
+                        "HA_BRICKS", "BRICKSTICKERSHOP");
         assertThat(itemInventoryStateMapper.findAll()).extracting(ItemInventoryState::getInventoryStateCode)
                 .containsExactlyInAnyOrder("AVAILABLE", "RESERVED_FOR_ORDER", "SOLD", "REMOVED", "LOST",
                         "UNCONFIRMED", "NOT_BUILT", "NOT_RECEIVED", "APPLIED");

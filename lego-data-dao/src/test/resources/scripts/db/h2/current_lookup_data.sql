@@ -83,7 +83,9 @@ INSERT INTO transaction_platform (transaction_platform_id, transaction_platform_
     (12, 'Fx Bricks'),
     (13, 'OKBrickWorks'),
     (14, 'Rebrickable'),
-    (15, 'Etsy');
+    (15, 'Etsy'),
+    (16, 'HA Bricks'),
+    (17, 'BrickStickerShop');
 
 INSERT INTO payment_platform (payment_platform_id, payment_platform_name, payment_platform_url) VALUES
     (1, 'PayPal', 'https://www.paypal.com/'),
@@ -112,7 +114,9 @@ INSERT INTO external_service (external_service_id, service_code, display_name, s
     (12, 'FX_BRICKS', 'Fx Bricks', 'https://www.fxbricks.com', 4),
     (13, 'BRICK_TRAIN_DEPOT', 'Brick Train Depot', 'https://bricktraindepot.com', 4),
     (14, 'BULLETBRICKS_TRAINS', 'BulletbricksTrains', 'https://www.etsy.com/shop/BulletbricksTrains', 4),
-    (15, 'COMMISSIONED_DESIGN', 'Commissioned design', NULL, 4);
+    (15, 'COMMISSIONED_DESIGN', 'Commissioned design', NULL, 4),
+    (16, 'HA_BRICKS', 'HA Bricks', 'https://www.habricks.com', 4),
+    (17, 'BRICKSTICKERSHOP', 'BrickStickerShop', 'https://www.brickstickershop.com', 4);
 
 INSERT INTO external_service_capability (external_service_id, capability_code) VALUES
     (1, 'CATALOG'),
