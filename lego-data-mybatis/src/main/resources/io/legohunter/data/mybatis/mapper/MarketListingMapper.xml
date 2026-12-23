@@ -23,6 +23,8 @@
     <result column="native_price"           property="nativePrice"/>
     <result column="native_currency_code"   property="nativeCurrencyCode"/>
     <result column="description"            property="description"/>
+    <result column="extended_description"   property="extendedDescription"/>
+    <result column="extended_description_fetched_at" property="extendedDescriptionFetchedAt"/>
     <result column="source_listing_payload" property="sourceListingPayload"/>
     <result column="created_at"             property="createdAt"/>
   </resultMap>

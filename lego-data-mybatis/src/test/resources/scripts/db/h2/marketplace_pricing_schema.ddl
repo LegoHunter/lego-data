@@ -132,11 +132,16 @@ CREATE TABLE marketplace_pricing.market_listing (
     native_price DECIMAL(12,2),
     native_currency_code VARCHAR(8),
     description CLOB,
+    extended_description CLOB,
+    extended_description_fetched_at TIMESTAMP,
     source_listing_payload CLOB,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_market_listing_market_snapshot1 FOREIGN KEY (market_snapshot_id)
         REFERENCES marketplace_pricing.market_snapshot (market_snapshot_id)
 );
+
+CREATE INDEX idx_market_listing_external_listing
+    ON marketplace_pricing.market_listing (external_listing_id);
 
 CREATE TABLE marketplace_pricing.crawl_attempt (
     crawl_attempt_id BIGINT AUTO_INCREMENT PRIMARY KEY,
