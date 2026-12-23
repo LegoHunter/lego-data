@@ -34,6 +34,8 @@ public interface MarketListingMapper {
             native_price,
             native_currency_code,
             description,
+            extended_description,
+            extended_description_fetched_at,
             source_listing_payload,
             created_at
             """;
@@ -79,6 +81,34 @@ public interface MarketListingMapper {
         return findComparablesByMarketSnapshotId(marketSnapshotId, conditionCode, completenessCode, ALL_COLUMNS);
     }
 
+    /**
+     * The newest row of one marketplace lot that has an extended description read from the marketplace
+     * (HOMELAB-229). A lot is captured again in every snapshot of its item; this finds what was read
+     * for it before, so the crawler can decide whether to read it again.
+     */
+    @Select("""
+            SELECT ${columns}
+            FROM ${marketplacePricingSchema}.market_listing
+            WHERE market_listing_id = (
+                SELECT MAX(l.market_listing_id)
+                FROM ${marketplacePricingSchema}.market_listing l
+                JOIN ${marketplacePricingSchema}.market_snapshot s ON s.market_snapshot_id = l.market_snapshot_id
+                WHERE l.external_listing_id = #{externalListingId}
+                  AND s.marketplace_code = #{marketplaceCode}
+                  AND l.extended_description_fetched_at IS NOT NULL
+            )
+            """)
+    @ResultMap("marketListingResultMap")
+    Optional<MarketListing> findLatestWithExtendedDescription(
+            @Param("marketplaceCode") String marketplaceCode,
+            @Param("externalListingId") String externalListingId,
+            @Param("columns") String columns
+    );
+
+    default Optional<MarketListing> findLatestWithExtendedDescription(String marketplaceCode, String externalListingId) {
+        return findLatestWithExtendedDescription(marketplaceCode, externalListingId, ALL_COLUMNS);
+    }
+
     @Insert("""
             INSERT INTO ${marketplacePricingSchema}.market_listing (
                 market_snapshot_id,
@@ -101,6 +131,8 @@ public interface MarketListingMapper {
                 native_price,
                 native_currency_code,
                 description,
+                extended_description,
+                extended_description_fetched_at,
                 source_listing_payload
             )
             VALUES (
@@ -124,6 +156,8 @@ public interface MarketListingMapper {
                 #{nativePrice},
                 #{nativeCurrencyCode},
                 #{description},
+                #{extendedDescription},
+                #{extendedDescriptionFetchedAt},
                 #{sourceListingPayload}
             )
             """)

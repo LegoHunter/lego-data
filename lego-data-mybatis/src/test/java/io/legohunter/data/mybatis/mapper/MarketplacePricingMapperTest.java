@@ -284,6 +284,44 @@ class MarketplacePricingMapperTest extends MapperTestSupport {
     }
 
     @Test
+    void theNewestRowOfALotWithAnExtendedDescriptionIsFoundAcrossSnapshots() {
+        CanonicalItem item = canonicalItem("S", "6390-1");
+        CrawlTarget target = crawlTarget(item, "U", NOW);
+        crawlTargetMapper.insert(target);
+        MarketSnapshot first = snapshot(target, item, NOW.minusWeeks(2));
+        MarketSnapshot second = snapshot(target, item, NOW.minusWeeks(1));
+        MarketSnapshot third = snapshot(target, item, NOW);
+
+        MarketListing read = listing(first, "499420907", "U", "B", "35.00");
+        read.setExtendedDescription("Missing motorcycle assemblies;\nIncludes substitute pcs \u2705");
+        read.setExtendedDescriptionFetchedAt(NOW.minusWeeks(2));
+        MarketListing copied = listing(second, "499420907", "U", "B", "35.00");
+        copied.setExtendedDescription(read.getExtendedDescription());
+        copied.setExtendedDescriptionFetchedAt(NOW.minusWeeks(2));
+        // The newest row of the lot has no text: the read failed that week.
+        MarketListing notRead = listing(third, "499420907", "U", "B", "33.00");
+        MarketListing otherLot = listing(third, "552044487", "U", "C", "60.00");
+        marketListingMapper.insert(read);
+        marketListingMapper.insert(copied);
+        marketListingMapper.insert(notRead);
+        marketListingMapper.insert(otherLot);
+
+        MarketListing found = marketListingMapper.findLatestWithExtendedDescription(first.getMarketplaceCode(), "499420907")
+                .orElseThrow();
+        assertThat(found.getMarketListingId()).isEqualTo(copied.getMarketListingId());
+        assertThat(found.getExtendedDescription()).isEqualTo("Missing motorcycle assemblies;\nIncludes substitute pcs \u2705");
+        assertThat(found.getExtendedDescriptionFetchedAt().toInstant()).isEqualTo(NOW.minusWeeks(2).toInstant());
+
+        // A lot that was never read, and the same lot id on another marketplace, have nothing.
+        assertThat(marketListingMapper.findLatestWithExtendedDescription(first.getMarketplaceCode(), "552044487")).isEmpty();
+        assertThat(marketListingMapper.findLatestWithExtendedDescription("EBAY", "499420907")).isEmpty();
+
+        MarketListing stored = marketListingMapper.findByMarketListingId(notRead.getMarketListingId()).orElseThrow();
+        assertThat(stored.getExtendedDescription()).isNull();
+        assertThat(stored.getExtendedDescriptionFetchedAt()).isNull();
+    }
+
+    @Test
     void crawlAttemptsLogEveryOutcome() {
         CanonicalItem item = canonicalItem("S", "6390-1");
         CrawlTarget target = crawlTarget(item, "N", NOW);

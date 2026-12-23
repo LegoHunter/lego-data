@@ -27,6 +27,11 @@ public class MarketListingDao {
         return mapper.findComparablesByMarketSnapshotId(marketSnapshotId, conditionCode, completenessCode);
     }
 
+    /** The newest row of one marketplace lot whose extended description was read from the marketplace. */
+    public Optional<MarketListing> findLatestWithExtendedDescription(String marketplaceCode, String externalListingId) {
+        return mapper.findLatestWithExtendedDescription(marketplaceCode, externalListingId);
+    }
+
     public MarketListing insert(MarketListing marketListing) {
         mapper.insert(marketListing);
         return findByMarketListingId(marketListing.getMarketListingId()).orElseThrow();

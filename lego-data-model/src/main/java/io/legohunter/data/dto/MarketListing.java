@@ -38,6 +38,13 @@ public class MarketListing {
     private BigDecimal nativePrice;
     private String nativeCurrencyCode;
     private String description;
+    /**
+     * The seller's extended lot description, as the marketplace stores it (HTML on BrickLink).
+     * {@code null} when it was not read: the lot has none, or the read failed.
+     */
+    private String extendedDescription;
+    /** When {@link #extendedDescription} was read from the marketplace. A copied text keeps the time it was really read. */
+    private ZonedDateTime extendedDescriptionFetchedAt;
     private String sourceListingPayload;
     private ZonedDateTime createdAt;
 }
