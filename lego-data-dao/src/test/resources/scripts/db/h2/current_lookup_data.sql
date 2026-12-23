@@ -116,7 +116,8 @@ INSERT INTO external_service (external_service_id, service_code, display_name, s
     (14, 'BULLETBRICKS_TRAINS', 'BulletbricksTrains', 'https://www.etsy.com/shop/BulletbricksTrains', 4),
     (15, 'COMMISSIONED_DESIGN', 'Commissioned design', NULL, 4),
     (16, 'HA_BRICKS', 'HA Bricks', 'https://www.habricks.com', 4),
-    (17, 'BRICKSTICKERSHOP', 'BrickStickerShop', 'https://www.brickstickershop.com', 4);
+    (17, 'BRICKSTICKERSHOP', 'BrickStickerShop', 'https://www.brickstickershop.com', 4),
+    (18, 'PRIVATE_DESIGNER', 'Private Designer', NULL, 4);
 
 INSERT INTO external_service_capability (external_service_id, capability_code) VALUES
     (1, 'CATALOG'),

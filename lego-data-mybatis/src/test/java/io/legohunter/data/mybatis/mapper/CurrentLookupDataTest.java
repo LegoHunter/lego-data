@@ -58,7 +58,7 @@ class CurrentLookupDataTest extends MapperTestSupport {
         assertThat(externalServiceMapper.findAll()).extracting(ExternalService::getServiceCode)
                 .containsExactlyInAnyOrder("LEGO", "BRICKLINK", "EBAY", "CATAWIKI", "LAURITZ", "QXL", "PNW_STEAM_SHOP", "BRICK_MODEL_RAILROADER", "REBRICKABLE", "FLICKR",
                         "OKBRICKWORKS", "FX_BRICKS", "BRICK_TRAIN_DEPOT", "BULLETBRICKS_TRAINS", "COMMISSIONED_DESIGN",
-                        "HA_BRICKS", "BRICKSTICKERSHOP");
+                        "HA_BRICKS", "BRICKSTICKERSHOP", "PRIVATE_DESIGNER");
         assertThat(itemInventoryStateMapper.findAll()).extracting(ItemInventoryState::getInventoryStateCode)
                 .containsExactlyInAnyOrder("AVAILABLE", "RESERVED_FOR_ORDER", "SOLD", "REMOVED", "LOST",
                         "UNCONFIRMED", "NOT_BUILT", "NOT_RECEIVED", "APPLIED");
